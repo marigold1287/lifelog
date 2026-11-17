@@ -85,22 +85,6 @@ def to_list_response_schema(holding_summmary: HoldingSummarySchema, latest_price
     )
 
 
-def _to_list_response_schema(holding: Holding, latest_price: Price | None):
-    summary = replace(holding, price=latest_price, account_name=None)
-
-    return ResponseSchema(
-        id=holding.id,
-        name=holding.name,
-        type=holding.type,
-        symbol=holding.symbol,
-        total_quantity=summary.total_quantity,
-        acquisition_cost=summary.acquisition_cost,
-        current_value=summary.current_value,
-        profit_loss=summary.profit_loss,
-        profit_loss_rate=summary.profit_loss_rate,
-        price_per_units=holding.price_per_units,
-    )
-
 def to_entry_schema(
     account_summary: AccountSummarySchema,
     price: Price | None,
