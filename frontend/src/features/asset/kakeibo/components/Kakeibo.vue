@@ -1,8 +1,9 @@
 <script setup lang="ts">
-    import { computed, ref, watch } from "vue"
+    import { computed, onMounted, ref, watch } from "vue"
     import type { AccountSummary,EntryResponse } from "../types.ts"
     import { get, getEntries } from "../api.ts"
     import { formatMoney } from "@/utils/utils.ts"
+    import { getFirstTradeDate } from "../../transaction/api.ts"
 
 
     import AccountTree from "./AccountTree.vue"
@@ -22,7 +23,6 @@
     const kakeiboSearch = ref('')
     const transferSearch = ref('')
     const tradingSearch = ref('')
-
     const header = [
         { title: '取引日', key: 'trade_date' },
         { title: '店', key: 'shop' },
@@ -40,12 +40,13 @@
         { title: '価格', key: 'quantity' },
         { title: '基準価額', key: 'unit_price' },
     ]
+    const firstTradeDate = ref<Date>(new Date())
 
 
     const years = computed(() =>
       Array.from(
-        { length: now.getFullYear() - 2016 + 1 },
-        (_, i) => 2016 + i
+        { length: now.getFullYear() - firstTradeDate.value.getFullYear() + 1 },
+        (_, i) => firstTradeDate.value.getFullYear() + i
       ).reverse()
     )
 
@@ -75,6 +76,8 @@
             if (id === requestId) {
                 summary.value = result
                 entries.value = entry_result
+
+
                 kakeiboEntries.value = entry_result.filter(e => e.account_type == "income" || e.account_type == "expense");
                 transferEntries.value = entry_result.filter(e => e.transaction_type == "transfer" && e.quantity > 0)
                 tradingEntries.value = entry_result.filter(e => e.holding_type == "fund" || e.holding_type == "stock")
@@ -90,6 +93,11 @@
             }
         }
     }
+
+    onMounted(async () => {
+      firstTradeDate.value = await getFirstTradeDate() ?? now
+
+    })
 
     watch(
         [selectedYear, selectedMonth],

@@ -1,13 +1,15 @@
 import calendar
 import datetime as dt
 from decimal import Decimal
-from collections import defaultdict
-
 from sqlalchemy import Date, case, column, func, select, values, or_
-from sqlalchemy.orm import Session, aliased, selectinload, joinedload
+from sqlalchemy.orm import Session
 
 from app.asset.models import Account, Entry, Holding, Price, Transaction, AccountType, NET_WORTH_TYPES, HoldingType
 from app.asset.schemas import AssetResponseSchema, EntryResponseSchema
+
+def get_first_trade_date(session: Session):
+    return session.execute(select(Transaction.trade_date).order_by(Transaction.trade_date)).scalar()
+
 
 
 class AssetRepository:
@@ -16,20 +18,27 @@ class AssetRepository:
 
     def get_history(
         self,
-        start_date: dt.date,
-        end_date: dt.date,
+        start_date: dt.date | None = None,
+        end_date: dt.date | None = None,
     ) -> list[AssetResponseSchema]:
-        month_ends = self._evaluation_dates(start_date, end_date)
+        if start_date is None:
+            start_date = get_first_trade_date(self.session)
+        if start_date is None:
+            start_date = dt.date.today().replace(month=1, day=1)
+        if end_date is None:
+            end_date = dt.date.today()
 
-        if not month_ends:
+        evaluation_dates = self._evaluation_dates(start_date, end_date)
+
+        if not evaluation_dates:
             return []
 
         month_values = values(
             column("date", Date),
-            name="month_ends",
+            name="evaluation_dates",
         ).data(
-            [(date,) for date in month_ends]
-        ).cte("month_ends")
+            [(date,) for date in evaluation_dates]
+        ).cte("evaluation_dates")
 
         balances = (
             select(
@@ -122,14 +131,14 @@ class AssetRepository:
 
         rows = self.session.execute(stmt).all()
 
-        return self._to_response(rows, month_ends)
+        return self._to_response(rows, evaluation_dates)
 
     @staticmethod
     def _evaluation_dates(
         start_date: dt.date,
         end_date: dt.date,
     ) -> list[dt.date]:
-        result: list[dt.date] = []
+        result: list[dt.date] = [start_date]
 
         current = start_date.replace(day=1)
 
@@ -139,10 +148,10 @@ class AssetRepository:
                 current.month,
             )[1]
 
-            month_end = current.replace(day=last_day)
+            evaluation_dates = current.replace(day=last_day)
 
-            if start_date <= month_end <= end_date:
-                result.append(month_end)
+            if start_date <= evaluation_dates <= end_date:
+                result.append(evaluation_dates)
 
             if current.month == 12:
                 current = current.replace(
@@ -163,11 +172,11 @@ class AssetRepository:
     @staticmethod
     def _to_response(
         rows,
-        month_ends: list[dt.date],
+        evaluation_dates: list[dt.date],
     ) -> list[AssetResponseSchema]:
         values: dict[dt.date, dict[str, Decimal]] = {
             date: {}
-            for date in month_ends
+            for date in evaluation_dates
         }
 
         for row in rows:
@@ -187,13 +196,35 @@ class AssetRepository:
                     )
                 ),
             )
-            for date in reversed(month_ends)
+            for date in reversed(evaluation_dates)
 
         ]
 
 
 
 class KakeiboRepository:
+    base_entry_query = (
+            select(
+                Transaction.id.label("transaction_id"),
+                Transaction.trade_date,
+                Transaction.type.label("transaction_type"),
+                Transaction.shop,
+                Transaction.note,
+                Account.label.label("account"),
+                Account.type.label("account_type"),
+                Holding.name.label("holding"),
+                Holding.type.label("holding_type"),
+                Entry.item_name,
+                Entry.quantity,
+                Entry.unit_price,
+                Entry.memo,
+            )
+            .join(Entry, Entry.transaction_id == Transaction.id)
+            .join(Account, Entry.account_id == Account.id)
+            .join(Holding, Entry.holding_id == Holding.id)
+            .order_by(Transaction.trade_date.desc())
+        )
+    
     def __init__(self, session: Session):
         self.session = session
 
@@ -262,31 +293,61 @@ class KakeiboRepository:
         start_date, end_date = self._parse_start_end_date(year, month)
 
         query = (
-            select(
-                Transaction.id.label("transaction_id"),
-                Transaction.trade_date,
-                Transaction.type.label("transaction_type"),
-                Transaction.shop,
-                Transaction.note,
-                Account.label.label("account"),
-                Account.type.label("account_type"),
-                Holding.name.label("holding"),
-                Holding.type.label("holding_type"),
-                Entry.item_name,
-                Entry.quantity,
-                Entry.unit_price,
-                Entry.memo,
-            )
+            self.base_entry_query
             .where(
                 Transaction.trade_date >= start_date,
                 Transaction.trade_date < end_date,
             )
-            .join(Entry, Entry.transaction_id == Transaction.id)
-            .join(Account, Entry.account_id == Account.id)
-            .join(Holding, Entry.holding_id == Holding.id)
-            .order_by(Transaction.trade_date)
         )
         rows = self.session.execute(query).all()
+        return [EntryResponseSchema(**row._mapping) for row in rows]
+
+    def search_kakeibo_entries(
+        self,
+        start_date: dt.date | None,
+        end_date: dt.date | None,
+        account_id: int | None,
+        shop: str | list[str] | None,
+        item_or_memo: str | list[str] | None,
+    ):
+        query = self.base_entry_query
+        if start_date is not None:
+            query = query.where(Transaction.trade_date >= start_date)
+        if end_date is not None:
+            query = query.where(Transaction.trade_date <= end_date)
+        if account_id is not None:
+            query = query.where(or_(
+                Account.id == account_id,
+                Account.parent_id == account_id,
+            ))
+        if shop is not None:
+            if isinstance(shop, str):
+                shop = [shop]
+            
+            query = query.where(or_(
+                    *[
+                        Transaction.shop.like(f"%{s}%")
+                        for s in shop
+                    ]
+                )
+            )
+        if item_or_memo is not None:
+            if isinstance(item_or_memo, str):
+                item_or_memo = [item_or_memo]
+            query = query.where(or_(
+                    *[
+                        Entry.item_name.like(f"%{s}%")
+                        for s in item_or_memo
+                    ], 
+                    *[
+                        Entry.memo.like(f"%{s}%")
+                        for s in item_or_memo
+                    ]
+                    
+                )
+            )
+        rows = self.session.execute(query).all()
+
         return [EntryResponseSchema(**row._mapping) for row in rows]
 
 

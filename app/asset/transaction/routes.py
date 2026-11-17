@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 from app.db import get_session
 from app.asset.models import TxType
+from app.asset.repository import get_first_trade_date
 from .schemas import TransactionViewResponseSchema, TransactionResponseSchema, InputSchema, EntryResponseSchema
 from . import repository as repo
 
@@ -15,6 +16,13 @@ def get_list(session: Session = Depends(get_session)):
 def get_type_list():
     return [tx.value for tx in TxType]
 
+@router.get("/first-trade-date")
+def get_first_date(session: Session = Depends(get_session)):
+    date = get_first_trade_date(session)
+    if date is None:
+        return None
+
+    return date.strftime("%Y-%m-%d")
 
 @router.get("/entry/{key}", response_model=EntryResponseSchema)
 def get_entry(key: int, session: Session = Depends(get_session)):

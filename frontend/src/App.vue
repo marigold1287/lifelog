@@ -33,6 +33,7 @@ const groups = [
       { to: '/holding', title: '銘柄一覧', icon: 'mdi-chart-line' },
       { to: '/transaction', title: '取引一覧', icon: 'mdi-swap-horizontal' },
       { to: '/asset/kakeibo', title: '家計簿', icon: 'mdi-notebook' },
+      { to: '/asset/kakeibo/search', title: '家計簿検索', icon: 'mdi-magnify' },
     ],
   },
   {
