@@ -81,6 +81,13 @@ export async function update(transaction: TransactionDraft, id: number | string)
             })
         }
 
+export async function getFirstTradeDate(): Promise<Date | null> {
+    const date = await knockApi<string | null>(`${baseUrl}/first-trade-date`)
+    if (date !== null) return parseDate(date);
+    else return null
+}
+
+
 
 
 export async function remove(id: number | string): Promise<void> {

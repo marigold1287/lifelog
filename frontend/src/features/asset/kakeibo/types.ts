@@ -30,3 +30,20 @@ export interface EntryResponse {
     unit_price: number | null
     memo: string | null
 }
+
+export interface KakeiboSearchQuery {
+    start_date: Date | null
+    end_date: Date | null
+    account_id: number | null
+    shop: string | null
+    item_or_memo: string | null
+}
+
+
+export interface KakeiboSearchParams {
+    start_date: string | null
+    end_date: string | null
+    account_id: number | null
+    shop: string | null
+    item_or_memo: string | null
+}
