@@ -1,18 +1,43 @@
 from sqlalchemy.orm import Session, selectinload, aliased
-from sqlalchemy import select
+from sqlalchemy import select, func
 from app.db import safe_commit, NotFoundError
 from app.asset.models import Account
 from .schemas import InputSchema
 
+def base_statement():
+    Parent = aliased(Account)
+
+    # 親なら自分のid、子なら親のid(=所属グループ)
+    group_id = func.coalesce(Account.parent_id, Account.id)
+
+    stmt = (
+        select(Account)
+        .outerjoin(Parent, Account.parent_id == Parent.id)
+        .options(selectinload(Account.parent))
+        .order_by(
+            Account.type,
+            # 親の並び順（親自身ならself、子なら親のsort_order）
+            func.coalesce(Parent.sort_order, Account.sort_order),
+            # 同順位の親同士が混ざらないようグループidで分離
+            group_id,
+            # 親(parent_id IS NULL)を先頭、子はその後
+            Account.parent_id.is_not(None),
+            # 子同士は子のsort_order
+            Account.sort_order,
+            Account.name,
+        )
+    )
+
+    return stmt
+
 def get_list(session: Session) -> list[Account]:
-    stmt = select(Account).options(selectinload(Account.parent)).order_by(Account.type, Account.name)
-    return session.execute(stmt).scalars().all()
+    return session.execute(base_statement()).scalars().all()
 
 def get_parent_list(session: Session, exclude_key: int | None = None) -> list[Account]:
     stmt = select(Account).where(Account.parent_id.is_(None))
     if exclude_key is not None:
         stmt = stmt.where(Account.id != exclude_key)
-    stmt = stmt.order_by(Account.type, Account.name)
+    stmt = stmt.order_by(Account.type, Account.sort_order, Account.name)
     return session.execute(stmt).scalars().all()
 
 def get(session: Session, key: int) -> Account:
@@ -36,9 +61,8 @@ def get_leaf_accounts(session: Session) -> list[Account]:
         .exists()
     )
 
-    stmt = select(Account).where(~has_children)   # 自分を親にしている行がない = 葉
+    stmt = base_statement().where(~has_children)
 
-    stmt = stmt.order_by(Account.type, Account.name)
     return session.execute(stmt).scalars().all()
 
 

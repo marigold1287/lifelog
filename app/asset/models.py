@@ -24,7 +24,6 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
-    BigInteger,
     CheckConstraint,
     UniqueConstraint,
     Date,
@@ -36,7 +35,6 @@ from sqlalchemy import (
     Numeric,
     String,
     func,
-    text,
     select,
     case
 )
