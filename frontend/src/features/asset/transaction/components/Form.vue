@@ -28,13 +28,6 @@
         errorMessage: "",
     })
 
-    const accountOptions = computed(() => {
-        return [...accounts.value].sort((a, b) =>
-            a.type.localeCompare(b.type) ||
-            a.label.localeCompare(b.label, "ja")
-        )
-    })
-
     const totalQuantity = computed(() =>
         transaction.value.entries.reduce((sum, e) => {
             const pricePerUnits = holdings.value.find(h => h.id == e.holding_id)?.price_per_units ?? 1
@@ -169,7 +162,7 @@
                 v-model="item.account_id"
                 :rules="[required]"
                 :tabindex="isInputted(item.account_id) ? -1 : undefined"
-                :items="accountOptions"
+                :items="accounts"
                 item-title="label"
                 item-value="id"
                 label="勘定項目*"

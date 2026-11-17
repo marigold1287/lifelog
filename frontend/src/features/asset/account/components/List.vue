@@ -42,10 +42,6 @@
             :items="accounts"
             :search="search"
             :headers="headers"
-            :sort-by="[
-                { key: 'type', order: 'asc' },
-                { key: 'label', order: 'asc' },
-            ]"
         >
             <template #item.label="{ item }">
                 <RouterLink :to="`account/${item.id}`">
