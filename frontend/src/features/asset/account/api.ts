@@ -8,8 +8,8 @@ export async function getList(): Promise<View[]> {
 }
 
 
-export async function get(id: number | string): Promise<Input> {
-    return await knockApi<Input>(`${baseUrl}/${id}`)
+export async function get(id: number | string): Promise<View> {
+    return await knockApi<View>(`${baseUrl}/${id}`)
 }
 
 export async function getParentList(id: number | string | null): Promise<View[]> {

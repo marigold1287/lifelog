@@ -25,4 +25,16 @@ export interface View {
   currency: string
   label: string
   sort_order: number
+  parent_id: number
+  is_deletable: boolean
+}
+
+export function viewToInput(view: View): Input {
+  return {
+    name: view.name,
+    type: view.type,
+    currency: view.currency,
+    parent_id: view.parent_id,
+    sort_order: view.sort_order,
+  };
 }
