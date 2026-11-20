@@ -1,6 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field, field_validator
-from app.db import validate_non_empty_string, DomainValidationError, normalize_value
-import datetime as dt
+from pydantic import BaseModel, field_validator
 from app.asset.models import AccountType
 
 class ResponseSchema(BaseModel):
@@ -11,6 +9,7 @@ class ResponseSchema(BaseModel):
     parent_id: int | None
     sort_order: int
     label: str
+    is_deletable: bool
 
 class InputSchema(BaseModel):
     name: str

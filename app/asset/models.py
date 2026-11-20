@@ -138,6 +138,7 @@ class Account(Base):
         #     postgresql_where=text("parent_id IS NULL"),
         # ),
     )
+
     
     @hybrid_property
     def label(self) -> str:
