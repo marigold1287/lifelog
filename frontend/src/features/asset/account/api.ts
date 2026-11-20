@@ -8,12 +8,12 @@ export async function getList(): Promise<View[]> {
 }
 
 
-export async function get(id: number | string): Promise<Input> {
-    return await knockApi<Input>(`${baseUrl}/${id}`)
+export async function get(id: number | string): Promise<View> {
+    return await knockApi<View>(`${baseUrl}/${id}`)
 }
 
 export async function getParentList(id: number | string | null): Promise<View[]> {
-    const url = id !== null ? `${baseUrl}/parent/exclude/${id}` : `${baseUrl}/parent`
+    const url = id !== null ? `${baseUrl}/parent?exclude_key=${id}` : `${baseUrl}/parent`
     return await knockApi<View[]>(url)
 }
 
@@ -22,7 +22,7 @@ export async function getLeafList(): Promise<View[]> {
 }
 
 export async function getAccountTypeList(): Promise<string[]> {
-    return await knockApi<string[]>(`${baseUrl}/type-list`)
+    return await knockApi<string[]>(`${baseUrl}/types`)
 }
 
 

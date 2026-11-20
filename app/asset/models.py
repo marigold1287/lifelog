@@ -113,6 +113,7 @@ class Account(Base):
     name: Mapped[str] = mapped_column(String(100))
     type: Mapped[AccountType] = mapped_column(_enum(AccountType, "account_type"))
     currency: Mapped[str] = mapped_column(String(3), default="JPY")
+    tax_key: Mapped[str | None] = mapped_column(String(50), index=True)
     sort_order: Mapped[int] = mapped_column(
         Integer,
         nullable=False,
@@ -137,6 +138,7 @@ class Account(Base):
         #     postgresql_where=text("parent_id IS NULL"),
         # ),
     )
+
     
     @hybrid_property
     def label(self) -> str:

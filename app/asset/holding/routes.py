@@ -1,31 +1,45 @@
+from typing import Annotated
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 from app.db import get_session
 from app.asset.price.repository import get_latest_prices, get_latest_price
-from .schemas import ResponseSchema, InputSchema, ResponseDetailSchema, HoldingSummarySchema, EntrySchema, AccountSummarySchema
-from .services import to_list_response_schema, to_entry_schema, calculate_total
-from . import repository as repo
+from .schemas import ResponseSchema, InputSchema, ResponseDetailSchema, HoldingSummarySchema, EntrySchema
+from .services import to_response_schema, to_entry_schema, calculate_total, get_stats, total_assets
+from .repository import HoldingRepository, get_holding_repository
+
 
 router = APIRouter(prefix="/api/holding")
 
-@router.get("", response_model=list[ResponseSchema])
-def get_list(session: Session = Depends(get_session)):
+HoldingRepo = Annotated[HoldingRepository, Depends(get_holding_repository)]
 
+@router.get("", response_model=list[ResponseSchema])
+def get_list(repo: HoldingRepo, session: Session = Depends(get_session)):
     price_map = get_latest_prices(session)
-    
-    return [
-        to_list_response_schema(HoldingSummarySchema(**holding_summary), price_map.get(holding_summary.id, None))
-        for holding_summary in repo.get_holding_summaries(session)
+
+    holding_summaries = repo.get_holding_summaries()
+
+    stats_of_holdings = {
+        summary.id: get_stats(HoldingSummarySchema(**summary), price_map.get(summary.id, None))
+        for summary in holding_summaries
+    }
+
+    responses = [
+        to_response_schema(stats_of_holdings.get(summary.id), summary)
+        for summary in holding_summaries
     ]
 
+    responses.append(total_assets(stats_of_holdings.values()))
+    
+    return responses
+
 @router.get("/{key}", response_model=ResponseDetailSchema)
-def get(key: int, session: Session = Depends(get_session)):
-    return repo.get(session, key)
+def get(key: int, repo: HoldingRepo):
+    return repo.get(key)
 
 @router.get("/{key}/summary", response_model=list[EntrySchema])
-def get(key: int, session: Session = Depends(get_session)):
-    summaries = repo.get_account_summaries(session, key)
-    holding = repo.get(session, key)
+def get(key: int, repo: HoldingRepo, session: Session = Depends(get_session)):
+    summaries = repo.get_account_summaries(key)
+    holding = repo.get(key)
     latest_price = get_latest_price(session, key)
     entries = [
         to_entry_schema(account_summary, latest_price)
@@ -37,16 +51,16 @@ def get(key: int, session: Session = Depends(get_session)):
     return [*entries, total]
 
 @router.post("", response_model=ResponseDetailSchema)
-def create(data: InputSchema, session: Session = Depends(get_session)):
-    return repo.create(session, data)
+def create(data: InputSchema, repo: HoldingRepo):
+    return repo.create(data)
 
 @router.put("/{key}", response_model=ResponseDetailSchema)
-def update(key: int, data: InputSchema, session: Session = Depends(get_session)):
-    return repo.update(session, key, data)
+def update(key: int, data: InputSchema, repo: HoldingRepo):
+    return repo.update(key, data)
 
 @router.delete("/{key}", status_code=status.HTTP_204_NO_CONTENT)
-def delete(key: int, session: Session = Depends(get_session)):
-    return repo.delete(session, key)
+def delete(key: int, repo: HoldingRepo):
+    return repo.delete(key)
 
 
 

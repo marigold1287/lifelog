@@ -1,27 +1,27 @@
 from .schemas import EntrySchema, ResponseSchema, HoldingSummarySchema, AccountSummarySchema
-from app.asset.models import Holding, Price, AccountType, HoldingType
+from app.asset.models import Price, HoldingType
 from decimal import Decimal
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
+def calculate_average_unit_price(acquisition_cost, quantity, price_per_units):
+    if quantity == 0:
+        return None
 
-excluded_types = {
-    AccountType.EXPENSE,
-    AccountType.INCOME,
-    AccountType.EQUITY,
-}
+    return (
+        acquisition_cost
+        / quantity
+        * price_per_units
+    )
 
+def calculate_current_value(quantity, price, price_per_units):
+    return quantity * price / price_per_units
 
 @dataclass
-class HoldingSummary:
-    id:int
-    name: str
-    type: HoldingType
-    symbol: str | None
+class HoldingStats:
     price_per_units: int
     total_quantity: Decimal = Decimal("0")
     acquisition_cost: Decimal = Decimal("0")
     price: Price | None = None
-    account_name: str | None = None
 
     @property
     def current_value(self) -> Decimal | None:
@@ -29,19 +29,18 @@ class HoldingSummary:
             return None
 
         return round(
-            self.total_quantity * self.price.price / self.price_per_units
+            calculate_current_value(
+                self.total_quantity, self.price.price, self.price_per_units
+            )
         )
 
 
     @property
     def average_unit_price(self) -> Decimal | None:
-        if self.total_quantity == 0:
-            return None
-
-        return (
-            self.acquisition_cost
-            / self.total_quantity
-            * self.price_per_units
+        return calculate_average_unit_price(
+            self.acquisition_cost,
+            self.total_quantity,
+            self.price_per_units,
         )
 
     @property
@@ -68,21 +67,47 @@ class HoldingSummary:
             2,
         )
 
-def to_list_response_schema(holding_summmary: HoldingSummarySchema, latest_price: Price | None):
-    summary = HoldingSummary(**holding_summmary.model_dump(), price=latest_price, account_name=None)
+def get_stats(summary: HoldingSummarySchema, latest_price: Price | None):
+    return HoldingStats(
+        price_per_units=summary.price_per_units,
+        total_quantity=summary.total_quantity,
+        acquisition_cost=summary.acquisition_cost,
+        price=latest_price
+    )
 
+def to_response_schema(stats: HoldingStats, summary: HoldingSummarySchema):
     return ResponseSchema(
         id=summary.id,
         name=summary.name,
         type=summary.type,
         symbol=summary.symbol,
-        total_quantity=summary.total_quantity,
-        acquisition_cost=summary.acquisition_cost,
-        current_value=summary.current_value,
-        profit_loss=summary.profit_loss,
-        profit_loss_rate=summary.profit_loss_rate,
-        price_per_units=summary.price_per_units,
+        acquisition_cost=stats.acquisition_cost,
+        current_value=stats.current_value,
+        profit_loss=stats.profit_loss,
+        profit_loss_rate=stats.profit_loss_rate,
     )
+
+def total_assets(stats_of_holdings: list[HoldingStats]):
+    acquisition_cost = sum(
+        [stats.acquisition_cost for stats in stats_of_holdings]
+    )
+    current_value = sum(
+        [stats.current_value for stats in stats_of_holdings]
+    )
+    profit_loss = current_value - acquisition_cost
+    profit_loss_rate = round(profit_loss / acquisition_cost, 2) if acquisition_cost != 0 else 0
+
+    return ResponseSchema(
+        id=None,
+        name="Total",
+        type=None,
+        symbol=None,
+        acquisition_cost=acquisition_cost,
+        current_value=current_value,
+        profit_loss=profit_loss,
+        profit_loss_rate=profit_loss_rate
+    )
+
 
 
 def to_entry_schema(

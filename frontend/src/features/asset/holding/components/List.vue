@@ -1,5 +1,5 @@
 <script setup lang="ts">
-    import { onMounted, ref } from "vue"
+    import { onMounted, ref, computed } from "vue"
     import type { View } from "../types.ts"
     import { getList } from "../api.ts"
     import { formatMoney } from "@/utils/utils"
@@ -14,6 +14,8 @@
     const isFetchingPrices = ref<boolean>(false)
     const message = ref<string>("")
 
+    const items = computed(() => holdings.value.filter(h => h.id !== null))
+    const total = computed(() => holdings.value.find(h => h.id === null))
 
     
     const search = ref('')
@@ -59,6 +61,7 @@
 
     onMounted(async () => {
         holdings.value = await getList()
+        console.log(holdings.value)
     })
 
 </script>
@@ -95,19 +98,31 @@
         </template>
 
         <v-data-table
-            :items="holdings"
+            :items="items"
             :search="search"
             :headers="headers"
-            :sort-by="[{key: 'type'}, {key: 'name'}]"
         >
             <template #item.acquisition_cost="{ value }">{{ formatMoney(value) }}</template>
             <template #item.current_value="{ value }">{{ formatMoney(value) }}</template>
             <template #item.profit_loss="{ value }">{{ formatMoney(value) }}</template>
             <template #item.profit_loss_rate="{ value }">{{ value?.toLocaleString() }}</template>
             <template #item.name="{ item }">
-                <RouterLink :to="`holding/${item.id}`">
-                    {{ item.name }}
-                </RouterLink>
+                <div>
+                    <RouterLink :to="`holding/${item.id}`">
+                        {{ item.name }}
+                    </RouterLink>
+                </div>
+            </template>
+
+            <template #body.append>
+                <tr v-if="total" class="font-weight-bold">
+                    <td>{{ total.name }}</td>
+                    <td></td>
+                    <td>{{ formatMoney(total.acquisition_cost) }}</td>
+                    <td>{{ formatMoney(total.current_value) }}</td>
+                    <td>{{ formatMoney(total.profit_loss) }}</td>
+                    <td>{{ total.profit_loss_rate?.toLocaleString() }}</td>
+                </tr>
             </template>
         </v-data-table>
     </v-card>

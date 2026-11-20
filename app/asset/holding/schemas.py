@@ -1,15 +1,13 @@
-from pydantic import BaseModel, ConfigDict, Field, field_validator
-from app.db import validate_non_empty_string, DomainValidationError, normalize_value
+from pydantic import BaseModel
 import datetime as dt
 from app.asset.models import HoldingType
+from decimal import Decimal
 
 class ResponseSchema(BaseModel):
-    id: int
+    id: int | None
     name: str
-    type: HoldingType
+    type: HoldingType | None
     symbol: str | None
-    price_per_units: int
-    total_quantity: int
     acquisition_cost: float
     current_value: float | None
     profit_loss: float | None
@@ -22,7 +20,7 @@ class HoldingSummarySchema(BaseModel):
     type: HoldingType
     symbol: str | None
     price_per_units: int
-    total_quantity: int
+    total_quantity: Decimal
     acquisition_cost: float
 
 class AccountSummarySchema(BaseModel):

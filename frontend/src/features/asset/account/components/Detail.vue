@@ -4,10 +4,12 @@
     import { get, update, remove } from "../api.ts"
     import { BASE_URL } from "../router.ts"
     import type { Input } from "../types.ts"
+    import { viewToInput } from "../types.ts"
     import { CustomApiError, getErrorMessage } from "@/api"
     import Form from "./Form.vue"
 
     const account = ref<Input | null>(null)
+    const isDeletable = ref<boolean>(true)
     const route = useRoute()
     const router = useRouter()
     const errorMessage = ref("")
@@ -40,8 +42,9 @@
     }
 
     onMounted(async () => {
-        account.value = await get(`${route.params.id}`);
-        console.log(account.value)
+        const accountView = await get(`${route.params.id}`);
+        isDeletable.value = accountView.is_deletable;
+        account.value = viewToInput(accountView);
     })
 </script>
 
@@ -53,7 +56,7 @@
             :error-message="errorMessage"
             @submit="onSubmitUpdate"
         />
-        <v-btn
+        <v-btn v-if="isDeletable"
             class="mt-6"
             color="error"
             prepend-icon="mdi-delete"
@@ -63,6 +66,9 @@
         >
         Delete
         </v-btn>
+        <div class="mt-2" v-else>
+            この勘定は税金計算に関係するため削除できません。
+        </div>
     </div>
 
 </template>

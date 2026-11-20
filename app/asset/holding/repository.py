@@ -1,99 +1,67 @@
-from sqlalchemy.orm import Session, selectinload
+from fastapi import Depends
 from sqlalchemy import select, func
-from app.db import safe_commit, NotFoundError
+from sqlalchemy.orm import Session
+from app.db import get_session
 from app.asset.models import Holding, Entry, Account, AccountType
 from .schemas import InputSchema, AccountSummarySchema
+from app.commons import BaseRepository
 
-def get_list(session: Session) -> list[Holding]:
-    stmt = select(Holding)
-    return session.execute(stmt).scalars().all()
+class HoldingRepository(BaseRepository[Holding, InputSchema, InputSchema]):
+    _excluded_types = {
+        AccountType.EXPENSE,
+        AccountType.INCOME,
+        AccountType.EQUITY,
+    }
 
-def get_holding_summaries(session: Session):
-    return session.execute(
-        select(
-            Holding.id,
-            Holding.name,
-            Holding.type,
-            Holding.symbol,
-            Holding.price_per_units,
-            func.sum(Entry.quantity).label("total_quantity"),
-            func.sum(Entry.quantity * Entry.unit_price / Holding.price_per_units).label("acquisition_cost"),
-        )
-        .join(Holding, Entry.holding_id == Holding.id)
-        .join(Account, Entry.account_id == Account.id)
-        .where(
-            Account.type.notin_(
-                [AccountType.EXPENSE,
-                AccountType.INCOME,
-                AccountType.EQUITY,]
+    _acquisition_cost = func.sum(Entry.quantity * Entry.unit_price / Holding.price_per_units).label("acquisition_cost")
+
+    _total_quantity = func.sum(Entry.quantity).label("total_quantity")
+
+    def get_holding_summaries(self):
+        return self.session.execute(
+            select(
+                Holding.id,
+                Holding.name,
+                Holding.type,
+                Holding.symbol,
+                Holding.price_per_units,
+                self._total_quantity,
+                self._acquisition_cost,
             )
-        )
-        .group_by(
-            Holding.id,
-            Holding.name,
-            Holding.type,
-            Holding.symbol,
-            Holding.price_per_units,
-        )
-    ).mappings().all()
+            .join(Holding, Entry.holding_id == Holding.id)
+            .join(Account, Entry.account_id == Account.id)
+            .where(
+                Account.type.notin_(self._excluded_types)
+            )
+            .group_by(
+                Holding.id,
+                Holding.name,
+                Holding.type,
+                Holding.symbol,
+                Holding.price_per_units,
+            )
+        ).mappings().all()
 
-def get_account_summaries(session: Session, key: int) -> list[AccountSummarySchema]:
-    return session.execute(
-        select(
-            Account.name,
-            Holding.price_per_units,
-            func.sum(Entry.quantity).label("total_quantity"),
-            func.sum(Entry.quantity * Entry.unit_price / Holding.price_per_units).label("acquisition_cost"),
-        )
-        .join(Holding, Entry.holding_id == Holding.id)
-        .join(Account, Entry.account_id == Account.id)
-        .where(
-            Account.type.notin_(
-                [AccountType.EXPENSE,
-                AccountType.INCOME,
-                AccountType.EQUITY,]
-            ),
-            Holding.id == key,
-        )
-        .group_by(
-            Holding.price_per_units,
-            Account.name,
-        )
-    ).mappings().all()
+    def get_account_summaries(self, key: int) -> list[AccountSummarySchema]:
+        return self.session.execute(
+            select(
+                Account.name,
+                Holding.price_per_units,
+                self._total_quantity,
+                self._acquisition_cost,
+            )
+            .join(Holding, Entry.holding_id == Holding.id)
+            .join(Account, Entry.account_id == Account.id)
+            .where(
+                Account.type.notin_(self._excluded_types),
+                Holding.id == key,
+            )
+            .group_by(
+                Holding.price_per_units,
+                Account.name,
+            )
+        ).mappings().all()
 
-def get(session: Session, key: int) -> Holding:
-    holding = session.execute(
-        select(Holding)
-        .where(Holding.id == key)
-    ).scalars().first()
-
-    if holding is None:
-        raise NotFoundError("データが見つかりませんでした。IDを確認してください")
-
-    return holding
-
-def create(session: Session, data: InputSchema) -> Holding:
-    holding = Holding(**data.model_dump())
-
-    session.add(holding)
-    safe_commit(session)
-    session.refresh(holding)
-
-    return holding
-
-def update(session: Session, key: int, data: InputSchema) -> Holding:
-    holding = get(session, key)
-
-    for field, value in data.model_dump().items():
-        setattr(holding, field, value)
-
-    safe_commit(session)
-
-    return holding
-
-def delete(session: Session, key: int) -> None:
-    record = get(session, key)
-
-    session.delete(record)
-
-    safe_commit(session)
+def get_holding_repository(session: Session = Depends(get_session)) -> HoldingRepository:
+    return HoldingRepository(Holding, session)
+    

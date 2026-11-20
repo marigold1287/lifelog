@@ -1,5 +1,5 @@
 from sqlalchemy import create_engine
-from collections.abc import Generator, Sequence, Callable
+from collections.abc import Iterator, Sequence, Callable
 from typing import TypeVar
 from sqlalchemy.orm import DeclarativeBase, sessionmaker, Session
 from sqlalchemy.exc import IntegrityError
@@ -26,9 +26,14 @@ class ViewBase(DeclarativeBase):
 
 SessionLocal = sessionmaker(engine)
 
-def get_session() -> Generator[Session, None, None]:
+def get_session() -> Iterator[Session]:
     with SessionLocal() as session:
-        yield session
+        try:
+            yield session
+            session.commit()      # 正常終了したらここで1回だけ
+        except Exception:
+            session.rollback()
+            raise
 
 UNIQUE_CONSTRAINT_CODE = "23505"
 NOT_NULL_VIOLATION_CODE = "23502"
@@ -84,6 +89,26 @@ def sync_records(
 def safe_commit(session: Session):
     try:
         session.commit()
+    except IntegrityError as e:
+        session.rollback()
+
+        error_code = getattr(e.orig, "pgcode", None)
+
+        if error_code and str(error_code) == UNIQUE_CONSTRAINT_CODE:
+            raise UniqueConstraintError("一意制約違反, データが重複しています") from e
+        if error_code and str(error_code) == NOT_NULL_VIOLATION_CODE:
+            raise NotNullViolationError("非NULL違反, このレコードを必要としている他のレコードがあります") from e
+
+        raise e
+    except Exception as e:
+        error_code = getattr(e.orig, "pgcode", None)
+        session.rollback()
+
+        raise e
+
+def safe_flush(session: Session) -> None:
+    try:
+        session.flush()
     except IntegrityError as e:
         session.rollback()
 
