@@ -326,7 +326,7 @@ class KakeiboRepository:
             
             query = query.where(or_(
                     *[
-                        Transaction.shop.like(f"%{s}%")
+                        Transaction.shop.ilike(f"%{s}%")
                         for s in shop
                     ]
                 )
@@ -336,11 +336,11 @@ class KakeiboRepository:
                 item_or_memo = [item_or_memo]
             query = query.where(or_(
                     *[
-                        Entry.item_name.like(f"%{s}%")
+                        Entry.item_name.ilike(f"%{s}%")
                         for s in item_or_memo
                     ], 
                     *[
-                        Entry.memo.like(f"%{s}%")
+                        Entry.memo.ilike(f"%{s}%")
                         for s in item_or_memo
                     ]
                     
