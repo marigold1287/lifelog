@@ -13,8 +13,14 @@ def calculate_average_unit_price(acquisition_cost, quantity, price_per_units):
         * price_per_units
     )
 
-def calculate_current_value(quantity, price, price_per_units):
-    return quantity * price / price_per_units
+def calculate_current_value(quantity, price, price_per_units, ndigits: int | None=None):
+    return round(quantity * price / price_per_units, ndigits)
+
+def calculate_profit_loss_rate(profit_loss, acquisition_cost, ndigits: int | None=None):
+    if acquisition_cost == 0:
+        return None
+    profit_loss_rate = profit_loss / acquisition_cost * 100
+    return profit_loss_rate if ndigits is None else round(profit_loss_rate, ndigits)
 
 @dataclass
 class HoldingStats:
@@ -28,12 +34,11 @@ class HoldingStats:
         if self.price is None:
             return None
 
-        return round(
-            calculate_current_value(
-                self.total_quantity, self.price.price, self.price_per_units
-            )
+        return calculate_current_value(
+            self.total_quantity, 
+            self.price.price, 
+            self.price_per_units
         )
-
 
     @property
     def average_unit_price(self) -> Decimal | None:
@@ -59,13 +64,7 @@ class HoldingStats:
         if profit_loss is None:
             return None
 
-        if self.acquisition_cost == 0:
-            return Decimal("0")
-
-        return round(
-            profit_loss / self.acquisition_cost * 100,
-            2,
-        )
+        return calculate_profit_loss_rate(profit_loss, self.acquisition_cost, 2)
 
 def get_stats(summary: HoldingSummarySchema, latest_price: Price | None):
     return HoldingStats(
@@ -91,11 +90,12 @@ def total_assets(stats_of_holdings: list[HoldingStats]):
     acquisition_cost = sum(
         [stats.acquisition_cost for stats in stats_of_holdings]
     )
+
     current_value = sum(
         [stats.current_value for stats in stats_of_holdings]
     )
     profit_loss = current_value - acquisition_cost
-    profit_loss_rate = round(profit_loss / acquisition_cost * 100, 2) if acquisition_cost != 0 else 0
+    profit_loss_rate = calculate_profit_loss_rate(profit_loss, acquisition_cost)
 
     return ResponseSchema(
         id=None,
