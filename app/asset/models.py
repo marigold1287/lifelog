@@ -139,6 +139,9 @@ class Account(Base):
         # ),
     )
 
+    @property
+    def is_deletable(self) -> bool:
+        return self.tax_key is None
     
     @hybrid_property
     def label(self) -> str:
