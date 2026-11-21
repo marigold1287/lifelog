@@ -19,7 +19,7 @@ def get_list(repo: HoldingRepo, session: Session = Depends(get_session)):
     holding_summaries = repo.get_holding_summaries()
 
     stats_of_holdings = {
-        summary.id: get_stats(HoldingSummarySchema(**summary), price_map.get(summary.id, None))
+        summary.id: get_stats(summary, price_map.get(summary.id, None))
         for summary in holding_summaries
     }
 

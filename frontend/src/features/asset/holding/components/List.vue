@@ -3,6 +3,7 @@
     import type { View } from "../types.ts"
     import { getList } from "../api.ts"
     import { formatMoney } from "@/utils/utils"
+    import ProfitLoss from "@/components/ProfitLoss.vue"
 
 
     interface Result {
@@ -104,14 +105,16 @@
         >
             <template #item.acquisition_cost="{ value }">{{ formatMoney(value) }}</template>
             <template #item.current_value="{ value }">{{ formatMoney(value) }}</template>
-            <template #item.profit_loss="{ value }">{{ formatMoney(value) }}</template>
-            <template #item.profit_loss_rate="{ value }">{{ value?.toLocaleString() }}</template>
+            <template #item.profit_loss="{ value }">
+                <ProfitLoss :value="value">{{ value }}</ProfitLoss>
+            </template>
+            <template #item.profit_loss_rate="{ value }">
+                <ProfitLoss :value="value">{{ value }}</ProfitLoss>
+            </template>
             <template #item.name="{ item }">
-                <div>
-                    <RouterLink :to="`holding/${item.id}`">
-                        {{ item.name }}
-                    </RouterLink>
-                </div>
+                <RouterLink :to="`holding/${item.id}`">
+                    {{ item.name }}
+                </RouterLink>
             </template>
 
             <template #body.append>
@@ -120,8 +123,8 @@
                     <td></td>
                     <td>{{ formatMoney(total.acquisition_cost) }}</td>
                     <td>{{ formatMoney(total.current_value) }}</td>
-                    <td>{{ formatMoney(total.profit_loss) }}</td>
-                    <td>{{ total.profit_loss_rate?.toLocaleString() }}</td>
+                    <td><ProfitLoss :value="total.profit_loss">{{ total.profit_loss }}</ProfitLoss></td>
+                    <td><ProfitLoss :value="total.profit_loss_rate">{{ total.profit_loss_rate }}</ProfitLoss></td>
                 </tr>
             </template>
         </v-data-table>

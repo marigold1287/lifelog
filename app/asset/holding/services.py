@@ -95,7 +95,7 @@ def total_assets(stats_of_holdings: list[HoldingStats]):
         [stats.current_value for stats in stats_of_holdings]
     )
     profit_loss = current_value - acquisition_cost
-    profit_loss_rate = calculate_profit_loss_rate(profit_loss, acquisition_cost)
+    profit_loss_rate = calculate_profit_loss_rate(profit_loss, acquisition_cost, 2)
 
     return ResponseSchema(
         id=None,
@@ -115,35 +115,21 @@ def to_entry_schema(
     price: Price | None,
 ) -> EntrySchema:
 
-    current_value = (
-        round(account_summary.total_quantity * price.price / account_summary.price_per_units)
-        if price is not None
-        else None
-    )
-
-    profit_loss = (
-        round(current_value - account_summary.acquisition_cost)
-        if current_value is not None
-        else None
+    stats = HoldingStats(
+        price_per_units=account_summary.price_per_units,
+        total_quantity=account_summary.total_quantity,
+        acquisition_cost=account_summary.acquisition_cost,
+        price=price,
     )
 
     return EntrySchema(
         account=account_summary.name,
-        total_quantity=account_summary.total_quantity,
-        average_unit_price=(
-            account_summary.acquisition_cost / account_summary.total_quantity * account_summary.price_per_units
-            if account_summary.total_quantity != 0
-            else None
-        ),
-        acquisition_cost=account_summary.acquisition_cost,
-        current_value=current_value,
-        profit_loss=profit_loss,
-        profit_loss_rate=(
-            round(profit_loss / account_summary.acquisition_cost * 100, 2)
-            if profit_loss is not None and account_summary.acquisition_cost != 0
-            else Decimal("0") if profit_loss is not None
-            else None
-        ),
+        total_quantity=stats.total_quantity,
+        average_unit_price=stats.average_unit_price,
+        acquisition_cost=stats.acquisition_cost,
+        current_value=stats.current_value,
+        profit_loss=stats.profit_loss,
+        profit_loss_rate=stats.profit_loss_rate,
     )
 
 
