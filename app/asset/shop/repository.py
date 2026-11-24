@@ -3,7 +3,6 @@ from sqlalchemy import select, func, literal
 from app.db import safe_commit, NotFoundError, sync_records
 from app.asset.models import Shop, ShopAlias, Transaction
 # from .schemas import InputSchema, EntryInputSchema
-from app.asset.price.repository import create_or_get_price_from_entry
 
 def get_list(session: Session) -> list[Shop]:
     stmt = select(Shop).order_by(Shop.name)

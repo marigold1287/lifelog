@@ -7,6 +7,8 @@ from .schemas import InputSchema, AccountSummarySchema, HoldingSummarySchema
 from app.commons import BaseRepository
 
 class HoldingRepository(BaseRepository[Holding, InputSchema, InputSchema]):
+    default_order_by = (Holding.type, )
+
     _excluded_types = {
         AccountType.EXPENSE,
         AccountType.INCOME,
@@ -28,7 +30,7 @@ class HoldingRepository(BaseRepository[Holding, InputSchema, InputSchema]):
                 self._total_quantity,
                 self._acquisition_cost,
             )
-            .join(Holding, Entry.holding_id == Holding.id)
+            .join(Entry, Entry.holding_id == Holding.id)
             .join(Account, Entry.account_id == Account.id)
             .where(
                 Account.type.notin_(self._excluded_types)

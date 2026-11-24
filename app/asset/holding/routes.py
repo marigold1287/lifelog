@@ -16,16 +16,21 @@ HoldingRepo = Annotated[HoldingRepository, Depends(get_holding_repository)]
 def get_list(repo: HoldingRepo, session: Session = Depends(get_session)):
     price_map = get_latest_prices(session)
 
+    holdings = repo.get_all()
+
     holding_summaries = repo.get_holding_summaries()
 
+    summary_by_id = {summary.id: summary for summary in holding_summaries}
+
     stats_of_holdings = {
-        summary.id: get_stats(summary, price_map.get(summary.id, None))
-        for summary in holding_summaries
+        holding.id: get_stats(summary_by_id[holding.id], price_map.get(holding.id))
+        for holding in holdings
+        if holding.id in summary_by_id
     }
 
     responses = [
-        to_response_schema(stats_of_holdings.get(summary.id), summary)
-        for summary in holding_summaries
+        to_response_schema(holdings, stats_of_holdings.get(holdings.id))
+        for holdings in holdings
     ]
 
     responses.append(total_assets(stats_of_holdings.values()))

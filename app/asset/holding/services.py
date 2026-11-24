@@ -1,5 +1,5 @@
 from .schemas import EntrySchema, ResponseSchema, HoldingSummarySchema, AccountSummarySchema
-from app.asset.models import Price, HoldingType
+from app.asset.models import Price, Holding
 from decimal import Decimal
 from dataclasses import dataclass
 
@@ -74,16 +74,16 @@ def get_stats(summary: HoldingSummarySchema, latest_price: Price | None):
         price=latest_price
     )
 
-def to_response_schema(stats: HoldingStats, summary: HoldingSummarySchema):
+def to_response_schema(holding: Holding, stats: HoldingStats | None):
     return ResponseSchema(
-        id=summary.id,
-        name=summary.name,
-        type=summary.type,
-        symbol=summary.symbol,
-        acquisition_cost=stats.acquisition_cost,
-        current_value=stats.current_value,
-        profit_loss=stats.profit_loss,
-        profit_loss_rate=stats.profit_loss_rate,
+        id=holding.id,
+        name=holding.name,
+        type=holding.type,
+        symbol=holding.symbol,
+        acquisition_cost=stats.acquisition_cost if stats else 0,
+        current_value=stats.current_value if stats else None,
+        profit_loss=stats.profit_loss if stats else None,
+        profit_loss_rate=stats.profit_loss_rate if stats else None,
     )
 
 def total_assets(stats_of_holdings: list[HoldingStats]):
@@ -134,7 +134,6 @@ def to_entry_schema(
 
 
 def calculate_total(account_summaries: list[AccountSummarySchema], price_per_units: int, price: Price | None) -> EntrySchema:
-
     total_quantity = sum(
         [
             summary.total_quantity
@@ -150,12 +149,10 @@ def calculate_total(account_summaries: list[AccountSummarySchema], price_per_uni
     )
 
     current_value = (
-        round(total_quantity * price.price / price_per_units)
+        calculate_current_value(total_quantity, price.price, price_per_units)
         if price is not None
         else None
     )
-
-
 
     profit_loss = (
         round(current_value - acquisition_cost)
@@ -164,11 +161,7 @@ def calculate_total(account_summaries: list[AccountSummarySchema], price_per_uni
     )
 
 
-    average_unit_price = (
-        acquisition_cost / total_quantity * price_per_units
-        if total_quantity != 0
-        else None
-    )
+    average_unit_price = calculate_average_unit_price(acquisition_cost, total_quantity, price_per_units)
 
     return EntrySchema(
         account="Total",
@@ -177,10 +170,5 @@ def calculate_total(account_summaries: list[AccountSummarySchema], price_per_uni
         acquisition_cost=acquisition_cost,
         current_value=current_value,
         profit_loss=profit_loss,
-        profit_loss_rate=(
-            round(profit_loss / acquisition_cost * 100, 2)
-            if profit_loss is not None and acquisition_cost != 0
-            else Decimal("0") if profit_loss is not None
-            else None
-        ),
+        profit_loss_rate=calculate_profit_loss_rate(profit_loss, acquisition_cost, 2),
     )

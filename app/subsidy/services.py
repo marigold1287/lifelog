@@ -1,9 +1,8 @@
-from collections import defaultdict
 import numpy as np
 from sqlalchemy.orm import Session
 from app.db import SessionLocal
-from app.payslip.services import get_yearly_deduction as get_yearly_deduction_from_payslip, YearlyTotal
-from app.asset.transaction.services import get_yearly_deduction as get_yearly_deduction_from_transaction, YearlyDeduction
+from app.payslip.repository import get_repository as get_payslip_repo, YearlyTotal
+from app.asset.transaction.repository import get_entry_repository, DeductibleExpense
 from .repository import get_all
 from .models import Subsidy
 from .schemas import NenmatsuChoseiSchema, KakuteiShinkokuSchema, JuminZeiSchema, TaxSchema
@@ -36,7 +35,7 @@ def get_sokusan_deduction(value):
         return 1536000
 
 
-def get_fukko_zeiritsu(year):
+def get_fukko_zeiritsu(year: int):
     return 0.021 if year <= 2047 else 0.0
 
 
@@ -77,11 +76,11 @@ def calculate_kakutei_shinkoku(
         year: int,
         subsidy: Subsidy,
         nenmatsu_chosei_result: NenmatsuChoseiSchema,
-        deduction_from_transaction: YearlyDeduction,
+        deduction_from_transaction: DeductibleExpense,
     ) -> KakuteiShinkokuSchema:
-    furusato = int(deduction_from_transaction.furusato.get(year, 0))
-    zatsu_shotoku = int(deduction_from_transaction.zatsu_shotoku.get(year, 0))
-    haitou = int(deduction_from_transaction.haitou.get(year, 0))
+    furusato = int(deduction_from_transaction.furusato_nozei)
+    zatsu_shotoku = int(deduction_from_transaction.misc_income)
+    haitou = int(deduction_from_transaction.unlisted_dividend)
     shotoku = (
         subsidy.amount_after_salary_deductions
       + zatsu_shotoku
@@ -103,7 +102,7 @@ def calculate_kakutei_shinkoku(
     zeigaku_deduction = (
         (shotoku_zei_donation * 0.4 if shotoku_zei_donation >= 2000 else 0)
       + subsidy.shotoku_zei_fixed_deduction
-      + int(deduction_from_transaction.haitou.get(year, 0)) * 0.1
+      + int(deduction_from_transaction.unlisted_dividend) * 0.1
     )
     shotoku_zeiritsu = get_shotoku_zeiritsu(kazei_shotoku)
     sokusan_deduction = get_sokusan_deduction(kazei_shotoku)
@@ -122,7 +121,7 @@ def calculate_kakutei_shinkoku(
     )
 
     paid_shotoku_zei = int(np.floor(
-        nenmatsu_chosei_result.shotoku_zei + int(deduction_from_transaction.gensen.get(year, 0))
+        nenmatsu_chosei_result.shotoku_zei + int(deduction_from_transaction.withholding_tax)
     ))
 
     kanpu = paid_shotoku_zei - shotoku_zei
@@ -147,16 +146,16 @@ def calculate_nenmatsu_chosei(
     year: int,
     subsidy: Subsidy,
     deduction_from_payslip: YearlyTotal,
-    deduction_from_transaction: YearlyDeduction,
+    deduction_from_transaction: DeductibleExpense,
 ) -> NenmatsuChoseiSchema:
-    nenshu = deduction_from_payslip.nenshu.get(year, 0)
-    shiharai_kingaku = nenshu - deduction_from_payslip.tsukin.get(year, 0)
-    ideco = int(deduction_from_transaction.ideco.get(year, 0))
-    shakai_hoken_deduction = deduction_from_payslip.shakai_hoken_ryo.get(year, 0)
+    nenshu = deduction_from_payslip.nenshu
+    shiharai_kingaku = nenshu - deduction_from_payslip.tsukin_teate
+    ideco = deduction_from_transaction.ideco
+    shakai_hoken_deduction = deduction_from_payslip.shakai_hoken_ryo
     total_shakai_hoken_deduction = ideco + shakai_hoken_deduction
     seimei_hoken_deduction = (
-        to_shotoku_zei_hoken_deduction(int(deduction_from_transaction.iryo_hoken.get(year, 0)))
-      + to_shotoku_zei_hoken_deduction(int(deduction_from_transaction.seimei_hoken.get(year, 0)))
+        to_shotoku_zei_hoken_deduction(int(deduction_from_transaction.care_medical_insurance))
+      + to_shotoku_zei_hoken_deduction(int(deduction_from_transaction.life_insurance_new))
     )
     basic_deduction = subsidy.shotoku_zei_basic_deduction
     total_deduction = int(np.ceil(
@@ -165,7 +164,7 @@ def calculate_nenmatsu_chosei(
       + basic_deduction
     ))
     kazei_shotoku = subsidy.amount_after_salary_deductions - total_deduction
-    paid_shotoku_zei = deduction_from_payslip.shotoku_zei.get(year, 0)
+    paid_shotoku_zei = deduction_from_payslip.shotoku_zei
 
     shotoku_zeiritsu = get_shotoku_zeiritsu(kazei_shotoku)
     sokusan_deduction = get_sokusan_deduction(kazei_shotoku)
@@ -206,7 +205,7 @@ def calculate_jumin_zei(
     year: int,
     subsidy: Subsidy,
     deduction_from_payslip: YearlyTotal,
-    deduction_from_transaction: YearlyDeduction,
+    deduction_from_transaction: DeductibleExpense,
 ) -> JuminZeiSchema:
     SHINRIN_ZEI = 1000  # 国税（森林環境税）
     KINTO_KENMIN_ZEI = 1000
@@ -216,14 +215,14 @@ def calculate_jumin_zei(
     # 1. 所得・所得控除・課税所得の算出
     shotoku = (
         subsidy.amount_after_salary_deductions
-      + int(deduction_from_transaction.zatsu_shotoku.get(year, 0))
-      + int(deduction_from_transaction.haitou.get(year, 0))
+      + int(deduction_from_transaction.misc_income)
+      + int(deduction_from_transaction.unlisted_dividend)
     )
     total_deduction = int(np.ceil(
-        int(deduction_from_transaction.ideco.get(year, 0))
-      + to_jumin_zei_hoken_deduction(int(deduction_from_transaction.iryo_hoken.get(year, 0)))
-      + to_jumin_zei_hoken_deduction(int(deduction_from_transaction.seimei_hoken.get(year, 0)))
-      + deduction_from_payslip.shakai_hoken_ryo.get(year, 0)
+        int(deduction_from_transaction.ideco)
+      + to_jumin_zei_hoken_deduction(int(deduction_from_transaction.care_medical_insurance))
+      + to_jumin_zei_hoken_deduction(int(deduction_from_transaction.life_insurance_new))
+      + deduction_from_payslip.shakai_hoken_ryo
       + subsidy.jumin_zei_basic_deduction
     ))
     kazei_shotoku = floor_to_unit(max(0, shotoku - total_deduction), 1000)
@@ -243,7 +242,7 @@ def calculate_jumin_zei(
     chosei_kenmin = chosei_deduction * 0.4
 
     # 3. 配当控除 (haitou_deduction) の算出（所得1,000万円以下を想定: 市民税1.6% / 県民税1.2%）
-    haitou_shotoku = int(deduction_from_transaction.haitou.get(year, 0))
+    haitou_shotoku = int(deduction_from_transaction.unlisted_dividend)
     haitou_deduction_shimin = haitou_shotoku * 0.016
     haitou_deduction_kenmin = haitou_shotoku * 0.012
     haitou_deduction_total = haitou_shotoku * 0.028
@@ -256,7 +255,7 @@ def calculate_jumin_zei(
         sum([donation.entry.quantity for donation in subsidy.donations if donation.is_kenmin_zei_deduction])
     ) * 0.1 * 0.4
 
-    furusato = int(deduction_from_transaction.furusato.get(year, 0))
+    furusato = int(deduction_from_transaction.furusato_nozei)
     furusato_base = furusato_deduction_base_amount(furusato)
     
     furusato_base_shimin = furusato_base * 0.1 * 0.6
@@ -330,7 +329,7 @@ def calculate_taxes_for_year(
     year: int,
     subsidy: Subsidy,
     deduction_from_payslip: YearlyTotal,
-    deduction_from_transaction: YearlyDeduction,
+    deduction_from_transaction: DeductibleExpense,
 ) -> TaxSchema:
     nenmatsu_chosei = calculate_nenmatsu_chosei(
         year, subsidy, deduction_from_payslip, deduction_from_transaction,
@@ -350,15 +349,17 @@ def calculate_taxes_for_year(
 
 
 def calculate_taxes(session: Session) -> dict[int, TaxSchema]:
-    deduction_from_payslip = get_yearly_deduction_from_payslip(session)
-    deduction_from_transaction = get_yearly_deduction_from_transaction(session)
+    payslip_repo = get_payslip_repo(session)
+    entry_repo = get_entry_repository(session)
+    deduction_from_payslip = payslip_repo.get_total_for_tax_calculate()
+    deduction_from_transaction = entry_repo.get_total_for_tax_calculate()
 
     return {
         subsidy.year: calculate_taxes_for_year(
             subsidy.year,
             subsidy,
-            deduction_from_payslip,
-            deduction_from_transaction,
+            deduction_from_payslip.get(subsidy.year, YearlyTotal()),
+            deduction_from_transaction.get(subsidy.year, DeductibleExpense()),
         )
         for subsidy in get_all(session)
     }
