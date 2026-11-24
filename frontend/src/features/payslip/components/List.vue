@@ -3,6 +3,7 @@ import { onMounted, ref } from "vue"
 import type { View } from "../types"
 import { getList } from "../api"
 import BarChart from "./BarChart.vue"
+import { formatMoney } from "@/utils/utils.ts"
 
 const headers = [
   { title: 'ID', key: 'id' },
@@ -53,6 +54,9 @@ onMounted(async () => {
                     {{ item.id }}
                 </RouterLink>
             </template>
+            <template #item.total_shikyu="{ value }">{{ formatMoney(value) }}</template>
+            <template #item.total_kojo="{ value }">{{ formatMoney(value) }}</template>
+            <template #item.tedori="{ value }">{{ formatMoney(value) }}</template>
         </v-data-table>
 
         <BarChart

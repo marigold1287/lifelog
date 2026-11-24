@@ -2,6 +2,7 @@
 import { onMounted, ref } from "vue"
 import type { View } from "../types"
 import { getList } from "../api"
+import { formatMoney } from "@/utils/utils"
  	
 const headers = [
   { title: '年', key: 'year' },
@@ -60,6 +61,14 @@ onMounted(async () => {
                     {{ item.year }}
                 </RouterLink>
             </template>
+            <template #item.amount_after_salary_deductions="{ value }">{{ formatMoney(value) }}</template>
+            <template #item.shotoku_zei_basic_deduction="{ value }">{{ formatMoney(value) }}</template>
+            <template #item.jumin_zei_basic_deduction="{ value }">{{ formatMoney(value) }}</template>
+            <template #item.shotoku_zei_fixed_deduction="{ value }">{{ formatMoney(value) }}</template>
+            <template #item.jumin_zei_fixed_deduction="{ value }">{{ formatMoney(value) }}</template>
+            <template #item.total_shimin_zei_deduction="{ value }">{{ formatMoney(value) }}</template>
+            <template #item.total_kenmin_zei_deduction="{ value }">{{ formatMoney(value) }}</template>
+            <template #item.total_shotoku_zei_deduction="{ value }">{{ formatMoney(value) }}</template>
         </v-data-table>
     </v-card>
 </template>

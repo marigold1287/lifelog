@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 import datetime as dt
 from app.asset.models import HoldingType
 from decimal import Decimal
@@ -15,6 +15,8 @@ class ResponseSchema(BaseModel):
 
 
 class HoldingSummarySchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    
     id: int
     name: str
     type: HoldingType
@@ -24,6 +26,8 @@ class HoldingSummarySchema(BaseModel):
     acquisition_cost: float
 
 class AccountSummarySchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     name: str
     price_per_units: int
     total_quantity: int

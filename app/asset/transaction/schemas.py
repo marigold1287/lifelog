@@ -88,3 +88,13 @@ class EntryInputSchema(EntryValidatorMixin, BaseModel):
     unit_price: Qty | None = None
     item_name: str | None = Field(default=None, max_length=200)
     memo: str | None = Field(default=None, max_length=500)
+
+
+class EntryCreateSchema(BaseModel):
+    transaction_id: int
+    account_id: int
+    holding_id: int
+    quantity: Qty
+    unit_price: Qty | None
+    item_name: str | None = Field(default=None, max_length=200)
+    memo: str | None = Field(default=None, max_length=500)

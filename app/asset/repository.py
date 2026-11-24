@@ -6,11 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.asset.models import Account, Entry, Holding, Price, Transaction, AccountType, NET_WORTH_TYPES, HoldingType
 from app.asset.schemas import AssetResponseSchema, EntryResponseSchema
-
-def get_first_trade_date(session: Session):
-    return session.execute(select(Transaction.trade_date).order_by(Transaction.trade_date)).scalar()
-
-
+from app.asset.transaction.repository import get_transaction_repository
 
 class AssetRepository:
     def __init__(self, session: Session):
@@ -21,8 +17,9 @@ class AssetRepository:
         start_date: dt.date | None = None,
         end_date: dt.date | None = None,
     ) -> list[AssetResponseSchema]:
+        transaction_repo = get_transaction_repository(self.session)
         if start_date is None:
-            start_date = get_first_trade_date(self.session)
+            start_date = transaction_repo.get_first_trade_date()
         if start_date is None:
             start_date = dt.date.today().replace(month=1, day=1)
         if end_date is None:
@@ -326,7 +323,7 @@ class KakeiboRepository:
             
             query = query.where(or_(
                     *[
-                        Transaction.shop.like(f"%{s}%")
+                        Transaction.shop.ilike(f"%{s}%")
                         for s in shop
                     ]
                 )
@@ -336,11 +333,11 @@ class KakeiboRepository:
                 item_or_memo = [item_or_memo]
             query = query.where(or_(
                     *[
-                        Entry.item_name.like(f"%{s}%")
+                        Entry.item_name.ilike(f"%{s}%")
                         for s in item_or_memo
                     ], 
                     *[
-                        Entry.memo.like(f"%{s}%")
+                        Entry.memo.ilike(f"%{s}%")
                         for s in item_or_memo
                     ]
                     

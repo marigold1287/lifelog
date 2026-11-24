@@ -67,6 +67,15 @@ class AccountType(enum.StrEnum):
     INCOME = "income"  # 収入カテゴリ（給与 など）
     EQUITY = "equity"  # 期首残高・未分類の支払元
 
+class AccountTaxKeyType(enum.StrEnum):
+    IDECO = "ideco"
+    UNLISTED_DIVIDEND = "unlisted_dividend"
+    WITHHOLDING_TAX = "withholding_tax"
+    MISC_INCOME = "misc_income"
+    FURUSATO_NOZEI = "furusato_nozei"
+    LIFE_INSURANCE_NEW = "life_insurance_new"
+    CARE_MEDICAL_INSURANCE = "care_medical_insurance"
+
 
 # 純資産に含める口座タイプ（カードは負の残高として効く）
 NET_WORTH_TYPES = frozenset(

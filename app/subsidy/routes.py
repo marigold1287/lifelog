@@ -27,11 +27,11 @@ def get(key: int, session: Session = Depends(get_session)):
 
 @router.post("", response_model=ResponseSchema)
 def create(data: CreateSchema, session: Session = Depends(get_session)):
-    return repository.create(session, data)
+    return to_response_schema(repository.create(session, data))
 
 @router.put("/{key}", response_model=ResponseSchema)
 def update(key: int, data: UpdateSchema, session: Session = Depends(get_session)):
-    return repository.update(session, key, data)
+    return to_response_schema(repository.update(session, key, data))
 
 @router.delete("/{key}", status_code=status.HTTP_204_NO_CONTENT)
 def delete(key: int, session: Session = Depends(get_session)):

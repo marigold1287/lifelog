@@ -2,6 +2,7 @@
     import { onMounted, ref } from "vue"
     import type { BillView, BillApi } from "../types"
     import { billTypeLabels } from "../types"
+    import { formatMoney } from "@/utils/utils.ts"
     import Chart from "./BarChart.vue"
 
     const bills = ref<BillView[]>([])
@@ -14,13 +15,13 @@
     const search = ref('')
     const headers = [
     { title: 'ID', key: 'id' },
-    { title: 'Start Date', key: 'start_date' },
-    { title: 'End Date', key: 'end_date' },
-    { title: 'Usage', key: 'usage' },
-    { title: 'Total', key: 'total' },
-    { title: 'Daily cost', key: 'daily_cost' },
-    { title: 'Unit price', key: 'unit_price' },
-    { title: 'Provider', key: 'provider'},
+    { title: '開始日', key: 'start_date' },
+    { title: '終了日', key: 'end_date' },
+    { title: '使用量', key: 'usage' },
+    { title: '金額', key: 'total' },
+    { title: '1日あたりの金額', key: 'daily_cost' },
+    { title: '単位量あたりの金額', key: 'unit_price' },
+    { title: '支払先', key: 'provider'},
     ]
 
     onMounted(async () => {
@@ -59,6 +60,9 @@
                     {{ item.id }}
                 </RouterLink>
             </template>
+            <template #item.total="{ value }">{{ formatMoney(value) }}</template>
+            <template #item.daily_cost="{ value }">{{ formatMoney(value) }}</template>
+            <template #item.unit_price="{ value }">{{ formatMoney(value) }}</template>
         </v-data-table>
 
         <Chart

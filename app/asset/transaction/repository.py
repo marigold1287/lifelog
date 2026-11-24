@@ -1,39 +1,98 @@
-from sqlalchemy.orm import Session, selectinload
-from sqlalchemy import select, func
-from app.db import safe_commit, NotFoundError, sync_records
-from app.asset.models import Transaction, Entry, TxType, Account, HoldingType, Holding
-from .schemas import InputSchema, EntryInputSchema
-from app.asset.price.repository import create_or_get_price_from_entry
+from sqlalchemy.orm import Session
+from collections import defaultdict
+from typing import Annotated
+from sqlalchemy import select, func, extract
+from fastapi import Depends
+from app.db import get_session
+from app.asset.models import Transaction, Entry, TxType, Account, HoldingType, Holding, AccountTaxKeyType
+from .schemas import InputSchema, EntryInputSchema, EntryCreateSchema
+from app.commons import BaseRepository
+from dataclasses import dataclass
 
-def get_list(session: Session) -> list[Transaction]:
-    stmt = select(Transaction).order_by(Transaction.trade_date.desc())
-    return session.execute(stmt).scalars().all()
+@dataclass
+class DeductibleExpense:
+    ideco: float = 0
+    unlisted_dividend: float = 0
+    withholding_tax: float = 0
+    misc_income: float = 0
+    furusato_nozei: float = 0
+    life_insurance_new: float = 0
+    care_medical_insurance: float = 0
 
-def get(session: Session, key: int) -> Transaction:
-    stmt = (
-        select(Transaction)
-        .options(selectinload(Transaction.entries))
-        .where(Transaction.id == key)
-    )
-    transaction = session.execute(stmt).scalars().first()
+class TransactionRepository(BaseRepository[Transaction, InputSchema, InputSchema]):
+    default_order_by = (Transaction.trade_date.desc(), )
 
-    if transaction is None:
-        raise NotFoundError("データが見つかりませんでした。IDを確認してください")
+    def get_first_trade_date(self):
+        return self.session.execute(select(Transaction.trade_date).order_by(Transaction.trade_date)).scalar()
 
-    return transaction
+def get_transaction_repository(session: Session = Depends(get_session)) -> TransactionRepository:
+    return TransactionRepository(Transaction, session)
 
-def get_entry(session: Session, key: int) -> Entry:
-    stmt = (
-        select(Entry)
-        .options(selectinload(Entry.transaction))
-        .where(Entry.id == key)
-    )
-    entry = session.execute(stmt).scalars().first()
+class EntryRepository(BaseRepository[Entry, EntryCreateSchema, EntryInputSchema]):
+    def is_trading_transaction_entry(self, entry: Entry):
+        holding = self.session.get(Holding, entry.holding_id)
+        if holding is None:
+            return False
+        return (entry.transaction.type in [TxType.BUY, TxType.SELL]) and (holding.type in [HoldingType.FUND, HoldingType.STOCK])
 
-    if entry is None:
-        raise NotFoundError("データが見つかりませんでした。IDを確認してください")
+    def create_for_transaction(
+        self, transaction: Transaction, data: EntryInputSchema
+    ) -> Entry:
+        create_data = EntryCreateSchema(
+            **data.model_dump(exclude={"id"}),
+            transaction_id=transaction.id,
+        )
+        return super().create(create_data)
 
-    return entry
+    _deducible_conditions = {
+        AccountTaxKeyType.IDECO: (Transaction.type == TxType.DEPOSIT, Account.tax_key == AccountTaxKeyType.IDECO),
+        AccountTaxKeyType.UNLISTED_DIVIDEND: (Account.tax_key == AccountTaxKeyType.UNLISTED_DIVIDEND,),
+        AccountTaxKeyType.WITHHOLDING_TAX: (Account.tax_key == AccountTaxKeyType.WITHHOLDING_TAX,),
+        AccountTaxKeyType.MISC_INCOME: (Account.tax_key == AccountTaxKeyType.MISC_INCOME,),
+        AccountTaxKeyType.FURUSATO_NOZEI: (Account.tax_key == AccountTaxKeyType.FURUSATO_NOZEI,),
+        AccountTaxKeyType.LIFE_INSURANCE_NEW: (Account.tax_key == AccountTaxKeyType.LIFE_INSURANCE_NEW,),
+        AccountTaxKeyType.CARE_MEDICAL_INSURANCE: (Account.tax_key == AccountTaxKeyType.CARE_MEDICAL_INSURANCE,),
+    }
+
+    def get_total_for_tax_calculate(self) -> dict[Annotated[int, "year"], DeductibleExpense]:
+        year = extract("year", Transaction.trade_date)
+
+        stats: dict[Annotated[int, "year"]: dict[Annotated[str, "AccountTaxKeyType"], int]] =  defaultdict(dict)
+        for key, where_conds in self._deducible_conditions.items():
+            stmt = (
+                select(
+                    year.label("year"),
+                    func.sum(func.abs(Entry.quantity)).label("total"),
+                )
+                .join(Transaction, Entry.transaction_id == Transaction.id)
+                .join(Account, Entry.account_id == Account.id)
+                .where(*where_conds)
+                .group_by(year)
+                .order_by(year)
+            )
+            rows = self.session.execute(stmt).mappings().all()
+
+            for row in rows:
+                stats[row["year"]][key] = row["total"]
+
+        expenses = {
+            year: DeductibleExpense(
+                ideco=float(str(d.get(AccountTaxKeyType.IDECO, 0))),
+                unlisted_dividend=float(str(d.get(AccountTaxKeyType.UNLISTED_DIVIDEND, 0))),
+                withholding_tax=float(str(d.get(AccountTaxKeyType.WITHHOLDING_TAX, 0))),
+                misc_income=float(str(d.get(AccountTaxKeyType.MISC_INCOME, 0))),
+                furusato_nozei=float(str(d.get(AccountTaxKeyType.FURUSATO_NOZEI, 0))),
+                life_insurance_new=float(str(d.get(AccountTaxKeyType.LIFE_INSURANCE_NEW, 0))),
+                care_medical_insurance=float(str(d.get(AccountTaxKeyType.CARE_MEDICAL_INSURANCE, 0))),
+            )
+            for year, d in stats.items()
+        }
+
+        return expenses
+
+def get_entry_repository(session: Session = Depends(get_session)) -> EntryRepository:
+    return EntryRepository(Entry, session)
+
 
 def get_total_by_date(
     session: Session,
@@ -56,85 +115,3 @@ def get_total_by_date(
     )
 
     return session.execute(stmt).all()
-
-def create(session: Session, data: InputSchema) -> Transaction:
-    transaction = Transaction(
-        trade_date=data.trade_date,
-        type=data.type.value,
-        shop=data.shop,
-        note=data.note,
-    )
-
-    for entry in data.entries:
-        new_entry = Entry(
-                        account_id=entry.account_id,
-                        holding_id=entry.holding_id,
-                        quantity=entry.quantity,
-                        unit_price=entry.unit_price,
-                        item_name=entry.item_name,
-                        memo=entry.memo,
-                    )
-        transaction.entries.append(new_entry)
-        holding = session.get(Holding, entry.holding_id)
-        if (transaction.type in [TxType.BUY, TxType.SELL]) and (holding.type in [HoldingType.FUND, HoldingType.STOCK]):
-            create_or_get_price_from_entry(session, new_entry)
-
-
-    session.add(transaction)
-    safe_commit(session)
-    session.refresh(transaction)
-
-    return transaction
-
-def update(session: Session, key: int, data: InputSchema) -> Transaction:
-    transaction = get(session, key)
-
-    transaction.trade_date=data.trade_date
-    transaction.type=data.type
-    transaction.shop=data.shop
-    transaction.note=data.note
-
-    def update_record(current: Entry, update: EntryInputSchema):
-        current.account_id=update.account_id
-        current.holding_id=update.holding_id
-        current.quantity=update.quantity
-        current.unit_price=update.unit_price
-        current.item_name=update.item_name
-        current.memo=update.memo
-        if transaction.type in [TxType.BUY, TxType.SELL]:
-            holding = session.get(Holding, update.holding_id)
-
-            if holding.type in [HoldingType.FUND, HoldingType.STOCK]:
-                create_or_get_price_from_entry(session, current)
-
-    def create_record(record: EntryInputSchema):
-        new_entry = Entry(
-            account_id=record.account_id,
-            holding_id=record.holding_id,
-            quantity=record.quantity,
-            unit_price=record.unit_price,
-            item_name=record.item_name,
-            memo=record.memo,
-        )
-        if (transaction.type in [TxType.BUY, TxType.SELL]) and (new_entry.holding.type in [HoldingType.FUND, HoldingType.STOCK]):
-            create_or_get_price_from_entry(session, new_entry)
-        transaction.entries.append(new_entry)
-
-    sync_records(
-        session,
-        transaction.entries,
-        data.entries,
-        update_record,
-        create_record,
-    )
-
-    safe_commit(session)
-
-    return transaction
-
-def delete(session: Session, key: int) -> None:
-    record = get(session, key)
-
-    session.delete(record)
-
-    safe_commit(session)
