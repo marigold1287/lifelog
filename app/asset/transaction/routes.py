@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import selectinload
 from typing import Annotated
 from app.asset.models import TxType, Transaction, Entry
-from .schemas import TransactionViewResponseSchema, TransactionResponseSchema, InputSchema, EntryResponseSchema
+from .schemas import TransactionResponseSchema, TransactionDetailSchema, CreateSchema, UpdateSchema, EntryResponseSchema
 from .repository import get_transaction_repository, TransactionRepository, EntryRepository, get_entry_repository
 from .services import get_transaction_service, TransactionService
 
@@ -12,7 +12,7 @@ TransactionRepo = Annotated[TransactionRepository, Depends(get_transaction_repos
 EntryRepo = Annotated[EntryRepository, Depends(get_entry_repository)]
 Service = Annotated[TransactionService, Depends(get_transaction_service)]
 
-@router.get("", response_model=list[TransactionViewResponseSchema])
+@router.get("", response_model=list[TransactionResponseSchema])
 def get_all(repo: TransactionRepo):
     return repo.get_all()
 
@@ -30,38 +30,23 @@ def get_first_date(repo: TransactionRepo):
 
 @router.get("/entry/{key}", response_model=EntryResponseSchema)
 def get_entry(key: int, repo: EntryRepo):
-    return repo.get(key, [selectinload(Entry.transaction)])
+    return repo.get_with_transaction(key)
 
-@router.get("/{key}", response_model=TransactionResponseSchema)
+@router.get("/{key}", response_model=TransactionDetailSchema)
 def get(key: int, repo: TransactionRepo):
-    return repo.get(key, [selectinload(Transaction.entries)])
+    return repo.get_with_entries(key)
 
-
-@router.post("", response_model=TransactionResponseSchema)
-def create(data: InputSchema, repo: TransactionRepo, service: Service):
-    transaction = repo.create(data, {"entries"})
-    for entry_data in data.entries:
-        service.add_entry(transaction, entry_data)
-    repo.session.refresh(transaction, ["entries"])
+@router.post("", response_model=TransactionDetailSchema)
+def create(data: CreateSchema, service: Service):
+    transaction = service.create_transaction(data)
 
     return transaction
 
 
 
-@router.put("/{key}", response_model=TransactionResponseSchema)
-def update(key: int, data: InputSchema, repo: TransactionRepo, entry_repo: EntryRepo, service: Service):
-    transaction = repo.update(key, data, exclude={"entries"})
-    for entry in list(transaction.entries):
-        entry_data = next((d for d in data.entries if d.id == entry.id), None)
-        if entry_data is None:
-            entry_repo.delete(entry.id)
-        else:
-            entry_repo.update(entry.id, entry_data, exclude={"id"})
-    for entry_data in [d for d in data.entries if d.id is None]:
-        service.add_entry(transaction, entry_data)
-    repo.session.refresh(transaction, ["entries"])
-
-    return transaction
+@router.put("/{key}", response_model=TransactionDetailSchema)
+def update(key: int, data: UpdateSchema, service: Service):
+    return service.update_transaction(key, data)
         
 
 

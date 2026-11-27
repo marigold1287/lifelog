@@ -11,14 +11,14 @@ Qty = Annotated[
     PlainSerializer(float, return_type=float, when_used="json"),
 ]
 
-class TransactionViewResponseSchema(BaseModel):
+class TransactionResponseSchema(BaseModel):
     id: int
     trade_date: dt.date
     type: TxType
     shop: str | None
     note: str | None
 
-class TransactionResponseSchema(BaseModel):
+class TransactionDetailSchema(BaseModel):
     id: int
     trade_date: dt.date
     type: TxType
@@ -54,12 +54,16 @@ class TransactionValidatorMixin:
 
 
 
-class InputSchema(TransactionValidatorMixin, BaseModel):
+class CreateSchema(TransactionValidatorMixin, BaseModel):
     trade_date: dt.date
     type: TxType
     shop: str | None
     note: str | None
-    entries: list["EntryInputSchema"]
+    entries: list["EntryCreateSchema"]
+
+
+class UpdateSchema(CreateSchema):
+    entries: list["EntryUpdateSchema"]
 
 class EntryValidatorMixin:
     @field_validator("item_name")
@@ -80,7 +84,7 @@ class EntryValidatorMixin:
 
 
 
-class EntryInputSchema(EntryValidatorMixin, BaseModel):
+class EntryUpdateSchema(EntryValidatorMixin, BaseModel):
     id: int | None = None
     account_id: int
     holding_id: int
@@ -90,8 +94,8 @@ class EntryInputSchema(EntryValidatorMixin, BaseModel):
     memo: str | None = Field(default=None, max_length=500)
 
 
+
 class EntryCreateSchema(BaseModel):
-    transaction_id: int
     account_id: int
     holding_id: int
     quantity: Qty

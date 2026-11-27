@@ -2,10 +2,11 @@ from sqlalchemy.orm import Session
 from collections import defaultdict
 from typing import Annotated
 from sqlalchemy import select, func, extract
+from sqlalchemy.orm import joinedload, selectinload
 from fastapi import Depends
 from app.db import get_session
 from app.asset.models import Transaction, Entry, TxType, Account, HoldingType, Holding, AccountTaxKeyType
-from .schemas import InputSchema, EntryInputSchema, EntryCreateSchema
+from .schemas import CreateSchema, UpdateSchema, EntryUpdateSchema, EntryCreateSchema
 from app.commons import BaseRepository
 from dataclasses import dataclass
 
@@ -19,30 +20,27 @@ class DeductibleExpense:
     life_insurance_new: float = 0
     care_medical_insurance: float = 0
 
-class TransactionRepository(BaseRepository[Transaction, InputSchema, InputSchema]):
+class TransactionRepository(BaseRepository[Transaction, CreateSchema, UpdateSchema]):
     default_order_by = (Transaction.trade_date.desc(), )
 
     def get_first_trade_date(self):
         return self.session.execute(select(Transaction.trade_date).order_by(Transaction.trade_date)).scalar()
 
+    def get_with_entries(self, key: int):
+        return self._get_with(key, selectinload(Transaction.entries))
+    
 def get_transaction_repository(session: Session = Depends(get_session)) -> TransactionRepository:
     return TransactionRepository(Transaction, session)
 
-class EntryRepository(BaseRepository[Entry, EntryCreateSchema, EntryInputSchema]):
+class EntryRepository(BaseRepository[Entry, EntryCreateSchema, EntryUpdateSchema]):
     def is_trading_transaction_entry(self, entry: Entry):
         holding = self.session.get(Holding, entry.holding_id)
         if holding is None:
             return False
         return (entry.transaction.type in [TxType.BUY, TxType.SELL]) and (holding.type in [HoldingType.FUND, HoldingType.STOCK])
 
-    def create_for_transaction(
-        self, transaction: Transaction, data: EntryInputSchema
-    ) -> Entry:
-        create_data = EntryCreateSchema(
-            **data.model_dump(exclude={"id"}),
-            transaction_id=transaction.id,
-        )
-        return super().create(create_data)
+    def get_with_transaction(self, key: int):
+        return self._get_with(key, joinedload(Entry.transaction))
 
     _deducible_conditions = {
         AccountTaxKeyType.IDECO: (Transaction.type == TxType.DEPOSIT, Account.tax_key == AccountTaxKeyType.IDECO),
