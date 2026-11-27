@@ -1,7 +1,63 @@
-from .schemas import EntrySchema, ResponseSchema, HoldingSummarySchema, AccountSummarySchema
+from fastapi import Depends
+from typing import Annotated
+from sqlalchemy.orm import Session
+from app.db import get_session
+from .schemas import EntrySchema, ResponseSchema, HoldingSummarySchema, AccountSummarySchema, InputSchema
 from app.asset.models import Price, Holding
 from decimal import Decimal
 from dataclasses import dataclass
+from app.commons import BaseService
+from .repository import get_holding_repository, HoldingRepository
+from app.asset.price.repository import get_latest_prices, get_latest_price
+
+
+HoldingRepo = Annotated[HoldingRepository, Depends(get_holding_repository)]
+
+class HoldingService(BaseService[Holding, InputSchema, InputSchema]):
+    def get_all(self):
+        price_map = get_latest_prices(self.repo.session)
+
+        holdings = self.repo.get_all()
+
+        holding_summaries = self.repo.get_holding_summaries()
+
+        summary_by_id = {summary.id: summary for summary in holding_summaries}
+
+        stats_of_holdings = {
+            holding.id: get_stats(summary_by_id[holding.id], price_map.get(holding.id))
+            for holding in holdings
+            if holding.id in summary_by_id
+        }
+
+        responses = [
+            to_response_schema(holdings, stats_of_holdings.get(holdings.id))
+            for holdings in holdings
+        ]
+
+        responses.append(total_assets(stats_of_holdings.values()))
+        
+        return responses
+
+
+    def get_accounts_summary(self, key: int):
+        summaries = self.repo.get_account_summaries(key)
+        holding = self.repo.get(key)
+        latest_price = get_latest_price(self.repo.session, key)
+        entries = [
+            to_entry_schema(account_summary, latest_price)
+            for account_summary in summaries
+        ]
+
+        total = calculate_total(summaries, holding.price_per_units, latest_price)
+
+        return [*entries, total]
+
+
+
+def get_holding_service(
+    repo: HoldingRepository = Depends(get_holding_repository),
+) -> HoldingService:
+    return HoldingService(repo=repo)
 
 def calculate_average_unit_price(acquisition_cost, quantity, price_per_units):
     if quantity == 0:
