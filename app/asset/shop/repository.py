@@ -2,7 +2,6 @@ from sqlalchemy.orm import Session, selectinload, aliased
 from sqlalchemy import select, func, literal
 from app.db import safe_commit, NotFoundError, sync_records
 from app.asset.models import Shop, ShopAlias, Transaction
-# from .schemas import InputSchema, EntryInputSchema
 
 def get_list(session: Session) -> list[Shop]:
     stmt = select(Shop).order_by(Shop.name)
