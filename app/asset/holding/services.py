@@ -137,6 +137,7 @@ def to_response_schema(holding: Holding, stats: HoldingStats | None):
         type=holding.type,
         symbol=holding.symbol,
         acquisition_cost=stats.acquisition_cost if stats else 0,
+        price_per_units=holding.price_per_units,
         current_value=stats.current_value if stats else None,
         profit_loss=stats.profit_loss if stats else None,
         profit_loss_rate=stats.profit_loss_rate if stats else None,
@@ -160,6 +161,7 @@ def total_assets(stats_of_holdings: list[HoldingStats]):
         symbol=None,
         acquisition_cost=acquisition_cost,
         current_value=current_value,
+        price_per_units=1,
         profit_loss=profit_loss,
         profit_loss_rate=profit_loss_rate
     )

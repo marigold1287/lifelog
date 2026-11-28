@@ -9,6 +9,7 @@ class ResponseSchema(BaseModel):
     type: HoldingType | None
     symbol: str | None
     acquisition_cost: float
+    price_per_units: int
     current_value: float | None
     profit_loss: float | None
     profit_loss_rate: float | None

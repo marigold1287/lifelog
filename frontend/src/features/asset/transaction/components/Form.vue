@@ -105,6 +105,7 @@
         types.value = await getTransactionTypeList();
         accounts.value = await getLeafList();
         holdings.value = await getHoldingList();
+        holdings.value = holdings.value.filter(h => h.id !== null)
         shops.value = await getShopList();
         shopNames.value = await getNameList();
         if (transaction.value.entries.length == 0) {
