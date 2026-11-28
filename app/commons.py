@@ -98,7 +98,7 @@ class BaseRouter(Generic[ResponseSchemaType, ResponseDetailSchemaType, CreateSch
 
         
 
-        @self.router.get("/", response_model=list[response])
+        @self.router.get("", response_model=list[response])
         def get_all(service: BaseService = Depends(get_service)):
             return service.get_all()
 
@@ -106,7 +106,7 @@ class BaseRouter(Generic[ResponseSchemaType, ResponseDetailSchemaType, CreateSch
         def get(key: int, service: BaseService = Depends(get_service)):
             return service.get(key)
 
-        @self.router.post("/", response_model=response_detail, status_code=201)
+        @self.router.post("", response_model=response_detail, status_code=201)
         def create(data: create_schema, service: BaseService = Depends(get_service)):  # type: ignore[reportInvalidTypeForm]
             return service.create(data)
 
