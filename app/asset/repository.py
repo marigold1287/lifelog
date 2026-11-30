@@ -480,7 +480,7 @@ class KakeiboRepository:
             Decimal("0"),
         )
 
-        income_total = abs(sum(
+        income_total = -(sum(
             (node["total_quantity"] for node in roots
             if node["type"] == AccountType.INCOME.value),
             Decimal("0"),
