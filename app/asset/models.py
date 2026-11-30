@@ -64,7 +64,9 @@ class AccountType(enum.StrEnum):
     CARD = "card"
     # 勘定（残高ではなく「積み上がる量」を見る側）
     EXPENSE = "expense"  # 費用カテゴリ（食費>食料品 など）
-    INCOME = "income"  # 収入カテゴリ（給与 など）
+    INCOME = "income"  # 収入カテゴリ
+    PAYMENT = "payment"
+    DEDUCTION = "deduction"
     EQUITY = "equity"  # 期首残高・未分類の支払元
 
 class AccountTaxKeyType(enum.StrEnum):
@@ -75,6 +77,9 @@ class AccountTaxKeyType(enum.StrEnum):
     FURUSATO_NOZEI = "furusato_nozei"
     LIFE_INSURANCE_NEW = "life_insurance_new"
     CARE_MEDICAL_INSURANCE = "care_medical_insurance"
+    SOCIAL_INSURANCE = "social_insurance"
+    INCOME_TAX = "income_tax"
+    RESIDENT_TAX = "resident_tax"
 
 
 # 純資産に含める口座タイプ（カードは負の残高として効く）

@@ -269,6 +269,8 @@ class KakeiboRepository:
                 Account.type.in_([
                     AccountType.EXPENSE,
                     AccountType.INCOME,
+                    AccountType.PAYMENT,
+                    AccountType.DEDUCTION,
                 ]),
             )
             .group_by(
@@ -442,6 +444,18 @@ class KakeiboRepository:
             if node["type"] == AccountType.EXPENSE.value
         ]
 
+        payment = [
+            serialize(node)
+            for node in roots
+            if node["type"] == AccountType.PAYMENT
+        ]
+
+        deduction = [
+            serialize(node)
+            for node in roots
+            if node["type"] == AccountType.DEDUCTION
+        ]
+
         income = [
             serialize(node)
             for node in roots
@@ -454,15 +468,32 @@ class KakeiboRepository:
             Decimal("0"),
         ))
 
+        total_payment = abs(sum(
+            (node["total_quantity"] for node in roots
+            if node["type"] == AccountType.PAYMENT.value),
+            Decimal("0"),
+        ))
+
+        total_deduction =  abs(sum(
+            (node["total_quantity"] for node in roots
+            if node["type"] == AccountType.DEDUCTION.value),
+            Decimal("0"),
+        ))
+        print(total_payment, total_deduction)
+        print(payment, deduction)
+
         income_total = abs(sum(
             (node["total_quantity"] for node in roots
             if node["type"] == AccountType.INCOME.value),
             Decimal("0"),
-        ))
+        )) + total_payment - total_deduction
+
 
         return {
             "expense": expense,
             "income": income,
+            "payment": payment,
+            "deduction": deduction,
             "expense_total": expense_total,
             "income_total": income_total,
             "total": income_total - expense_total,

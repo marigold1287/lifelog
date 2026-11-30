@@ -9,6 +9,8 @@ export interface AccountNode {
 export interface AccountSummary {
     expense: AccountNode[]
     income: AccountNode[]
+    payment: AccountNode[]
+    deduction: AccountNode[]
     expense_total: number
     income_total: number
     total: number

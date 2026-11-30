@@ -180,6 +180,24 @@
       </section>
 
       <section class="category-section">
+        <h2>給与</h2>
+
+        <div v-if="summary.payment.length" class="category-panel">
+          <AccountTree :nodes="summary.payment" />
+        </div>
+        <p v-else class="empty">給与データはありません。</p>
+      </section>
+
+      <section class="category-section">
+        <h2>控除</h2>
+
+        <div v-if="summary.deduction.length" class="category-panel">
+          <AccountTree :nodes="summary.deduction" />
+        </div>
+        <p v-else class="empty">控除データはありません。</p>
+      </section>
+
+      <section class="category-section">
         <h2>収入の内訳</h2>
 
         <div v-if="summary.income.length" class="category-panel">
