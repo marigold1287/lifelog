@@ -1,0 +1,70 @@
+{
+    "給与": {
+        "type": "payment",
+        "currency": "JPY",
+        "sort_order": 16,
+        "children": [
+            {
+                "name": "総支給額",
+                "type": "payment",
+                "currency": "JPY",
+                "sort_order": 0
+            }
+        ]
+    },
+    "控除": {
+        "type": "deduction",
+        "currency": "JPY",
+        "sort_order": 17,
+        "children": [
+            {
+                "name": "健康保険",
+                "type": "deduction",
+                "currency": "JPY",
+                "sort_order": 0,
+                "tax_key": "social_insurance"
+            },
+            {
+                "name": "厚生年金",
+                "type": "deduction",
+                "currency": "JPY",
+                "sort_order": 1,
+                "tax_key": "social_insurance"
+            },
+            {
+                "name": "雇用保険",
+                "type": "deduction",
+                "currency": "JPY",
+                "sort_order": 2,
+                "tax_key": "social_insurance"
+            },
+            {
+                "name": "こども支援金",
+                "type": "deduction",
+                "currency": "JPY",
+                "sort_order": 3,
+                "tax_key": "social_insurance"
+            },
+            {
+                "name": "所得税",
+                "type": "deduction",
+                "currency": "JPY",
+                "sort_order": 4,
+                "tax_key": "income_tax"
+            },
+            {
+                "name": "住民税",
+                "type": "deduction",
+                "currency": "JPY",
+                "sort_order": 5,
+                "tax_key": "resident_tax"
+            },
+            {
+                "name": "年調過不足",
+                "type": "deduction",
+                "currency": "JPY",
+                "sort_order": 11
+            }
+        ]
+    }
+}
