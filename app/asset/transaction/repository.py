@@ -5,7 +5,7 @@ from sqlalchemy import select, func, extract
 from sqlalchemy.orm import joinedload, selectinload
 from fastapi import Depends
 from app.db import get_session
-from app.asset.models import Transaction, Entry, TxType, Account, HoldingType, Holding, AccountTaxKeyType
+from app.asset.models import Transaction, Entry, TxType, Account, HoldingType, Holding, AccountTaxKeyType, AccountType
 from .schemas import CreateSchema, UpdateSchema, EntryUpdateSchema, EntryCreateSchema
 from app.commons import BaseRepository
 from dataclasses import dataclass
@@ -43,7 +43,7 @@ class EntryRepository(BaseRepository[Entry, EntryCreateSchema, EntryUpdateSchema
         return self._get_with(key, joinedload(Entry.transaction))
 
     _deducible_conditions = {
-        AccountTaxKeyType.IDECO: (Transaction.type == TxType.DEPOSIT, Account.tax_key == AccountTaxKeyType.IDECO),
+        AccountTaxKeyType.IDECO: (Account.tax_key == AccountTaxKeyType.IDECO, Entry.quantity > 0, Holding.type == HoldingType.CASH),
         AccountTaxKeyType.UNLISTED_DIVIDEND: (Account.tax_key == AccountTaxKeyType.UNLISTED_DIVIDEND,),
         AccountTaxKeyType.WITHHOLDING_TAX: (Account.tax_key == AccountTaxKeyType.WITHHOLDING_TAX,),
         AccountTaxKeyType.MISC_INCOME: (Account.tax_key == AccountTaxKeyType.MISC_INCOME,),
@@ -64,6 +64,7 @@ class EntryRepository(BaseRepository[Entry, EntryCreateSchema, EntryUpdateSchema
                 )
                 .join(Transaction, Entry.transaction_id == Transaction.id)
                 .join(Account, Entry.account_id == Account.id)
+                .join(Holding, Entry.holding_id == Holding.id)
                 .where(*where_conds)
                 .group_by(year)
                 .order_by(year)

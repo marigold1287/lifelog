@@ -15,12 +15,14 @@
 
     const summary = ref<AccountSummary | null>(null)
     const entries = ref<EntryResponse[]>([])
-    const kakeiboEntries = ref<EntryResponse[]>([])
+    const expenseEntries = ref<EntryResponse[]>([])
+    const incomeEntries = ref<EntryResponse[]>([])
     const transferEntries = ref<EntryResponse[]>([])
     const tradingEntries = ref<EntryResponse[]>([])
     const loading = ref(false)
     const error = ref("")
-    const kakeiboSearch = ref('')
+    const expenseSearch = ref('')
+    const incomeSearch = ref('')
     const transferSearch = ref('')
     const tradingSearch = ref('')
     const header = [
@@ -77,9 +79,14 @@
                 summary.value = result
                 entries.value = entry_result
 
-
-                kakeiboEntries.value = entry_result.filter(e => e.account_type == "income" || e.account_type == "expense");
-                transferEntries.value = entry_result.filter(e => e.transaction_type == "transfer" && e.quantity > 0)
+                expenseEntries.value = entry_result.filter(e => e.account_type == "expense");
+                incomeEntries.value = entry_result.filter(e => e.account_type == "income" || e.account_type == "payment" || e.account_type == "deduction");
+                transferEntries.value = entry_result.filter(e => 
+                e.account_type == "bank" || 
+                e.account_type == "taxable" || 
+                e.account_type == "nisa" || 
+                e.account_type == "pension"
+              )
                 tradingEntries.value = entry_result.filter(e => e.holding_type == "fund" || e.holding_type == "stock")
             }
         } catch (e) {
@@ -207,10 +214,10 @@
       </section>
 
 
-      <v-card title="支出/収入一覧" flat>
+      <v-card title="支出一覧" flat>
         <template #text>
           <v-text-field
-            v-model="kakeiboSearch"
+            v-model="expenseSearch"
             label="Search"
             prepend-inner-icon="mdi-magnify"
             variant="outlined"
@@ -220,8 +227,8 @@
         </template>
 
         <v-data-table
-          :items="kakeiboEntries"
-          :search="kakeiboSearch"
+          :items="expenseEntries"
+          :search="expenseSearch"
           :headers="header"
         >
           <template #item.trade_date="{ item }">
@@ -234,6 +241,33 @@
         </v-data-table>
       </v-card>
 
+
+      <v-card title="収入一覧" flat>
+        <template #text>
+          <v-text-field
+            v-model="incomeSearch"
+            label="Search"
+            prepend-inner-icon="mdi-magnify"
+            variant="outlined"
+            hide-details
+            single-line
+          />
+        </template>
+
+        <v-data-table
+          :items="incomeEntries"
+          :search="incomeSearch"
+          :headers="header"
+        >
+          <template #item.trade_date="{ item }">
+            <RouterLink :to="`/transaction/${item.transaction_id}`">
+              {{ item.trade_date }}
+            </RouterLink>
+          </template>
+
+          <template #item.quantity="{ value }">{{ formatMoney(value) }}</template>
+        </v-data-table>
+      </v-card>
 
       <v-card title="振替一覧" flat>
         <template #text>

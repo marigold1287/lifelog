@@ -7,6 +7,8 @@ export type AccountType =
   | "pension"
   | "expense"
   | "income"
+  | "payment"
+  | "deduction"
   | "equity"
 
 export interface Input {
