@@ -12,6 +12,8 @@ class HoldingRepository(BaseRepository[Holding, InputSchema, InputSchema]):
     _excluded_types = {
         AccountType.EXPENSE,
         AccountType.INCOME,
+        AccountType.PAYMENT,
+        AccountType.DEDUCTION,
         AccountType.EQUITY,
     }
 
