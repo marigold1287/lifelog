@@ -3,7 +3,6 @@ from decimal import Decimal
 from typing import Annotated
 from app.db import validate_non_empty_string, DomainValidationError, normalize_value
 import datetime as dt
-from app.asset.models import HoldingType, TxType
 from app.asset.models import Shop
 from .services import label_of
 
