@@ -468,25 +468,23 @@ class KakeiboRepository:
             Decimal("0"),
         ))
 
-        total_payment = abs(sum(
+        total_payment = sum(
             (node["total_quantity"] for node in roots
             if node["type"] == AccountType.PAYMENT.value),
             Decimal("0"),
-        ))
+        )
 
-        total_deduction =  abs(sum(
+        total_deduction =  sum(
             (node["total_quantity"] for node in roots
             if node["type"] == AccountType.DEDUCTION.value),
             Decimal("0"),
-        ))
-        print(total_payment, total_deduction)
-        print(payment, deduction)
+        )
 
-        income_total = abs(sum(
+        income_total = -(sum(
             (node["total_quantity"] for node in roots
             if node["type"] == AccountType.INCOME.value),
             Decimal("0"),
-        )) + total_payment - total_deduction
+        ) + total_payment + total_deduction)
 
 
         return {
