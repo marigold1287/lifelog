@@ -51,13 +51,11 @@ class TransactionService:
 
         # 更新
         for entry_id, entry_data in incoming.items():
-            entry_data.transaction_id = key
             self.entry_repo.update(entry_id, entry_data, exclude={"id"})
 
         # 新規
         for entry_data in (d for d in data.entries if d.id is None):
-            entry_data.transaction_id = key
-            entry = self.entry_repo.create(entry_data)
+            entry = self.entry_repo.create(entry_data, transaction_id=key)
 
         # 株価登録 / 更新
         for entry in transaction.entries:
