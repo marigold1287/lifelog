@@ -151,7 +151,7 @@ def total_assets(stats_of_holdings: list[HoldingStats]):
     current_value = sum(
         [stats.current_value for stats in stats_of_holdings]
     )
-    profit_loss = current_value - acquisition_cost
+    profit_loss = round(current_value - acquisition_cost)
     profit_loss_rate = calculate_profit_loss_rate(profit_loss, acquisition_cost, 2)
 
     return ResponseSchema(
