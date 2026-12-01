@@ -1,8 +1,9 @@
+from datetime import date
 from fastapi import Depends
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 from app.db import get_session
-from app.asset.models import Holding, Entry, Account, AccountType
+from app.asset.models import Holding, Entry, Account, AccountType, Transaction
 from .schemas import InputSchema, AccountSummarySchema, HoldingSummarySchema
 from app.commons import BaseRepository
 
@@ -34,8 +35,10 @@ class HoldingRepository(BaseRepository[Holding, InputSchema, InputSchema]):
             )
             .join(Entry, Entry.holding_id == Holding.id)
             .join(Account, Entry.account_id == Account.id)
+            .join(Transaction, Entry.transaction_id == Transaction.id)
             .where(
-                Account.type.notin_(self._excluded_types)
+                Account.type.notin_(self._excluded_types),
+                Transaction.trade_date <= date.today()
             )
             .group_by(
                 Holding.id,
@@ -61,9 +64,11 @@ class HoldingRepository(BaseRepository[Holding, InputSchema, InputSchema]):
             )
             .join(Holding, Entry.holding_id == Holding.id)
             .join(Account, Entry.account_id == Account.id)
+            .join(Transaction, Entry.transaction_id == Transaction.id)
             .where(
                 Account.type.notin_(self._excluded_types),
                 Holding.id == key,
+                Transaction.trade_date <= date.today()
             )
             .group_by(
                 Holding.price_per_units,
