@@ -19,6 +19,11 @@ class DeductibleExpense:
     furusato_nozei: float = 0
     life_insurance_new: float = 0
     care_medical_insurance: float = 0
+    social_insurance: float = 0
+    income_tax: float = 0
+    resident_tax: float = 0
+    total_payment: float = 0
+    tax_free_payment: float = 0
 
 class TransactionRepository(BaseRepository[Transaction, CreateSchema, UpdateSchema]):
     default_order_by = (Transaction.trade_date.desc(), )
@@ -50,6 +55,11 @@ class EntryRepository(BaseRepository[Entry, EntryCreateSchema, EntryUpdateSchema
         AccountTaxKeyType.FURUSATO_NOZEI: (Account.tax_key == AccountTaxKeyType.FURUSATO_NOZEI,),
         AccountTaxKeyType.LIFE_INSURANCE_NEW: (Account.tax_key == AccountTaxKeyType.LIFE_INSURANCE_NEW,),
         AccountTaxKeyType.CARE_MEDICAL_INSURANCE: (Account.tax_key == AccountTaxKeyType.CARE_MEDICAL_INSURANCE,),
+        AccountTaxKeyType.SOCIAL_INSURANCE: (Account.tax_key == AccountTaxKeyType.SOCIAL_INSURANCE,),
+        AccountTaxKeyType.INCOME_TAX: (Account.tax_key == AccountTaxKeyType.INCOME_TAX,),
+        AccountTaxKeyType.RESIDENT_TAX: (Account.tax_key == AccountTaxKeyType.RESIDENT_TAX,),
+        "total_payment": (Account.type == AccountType.PAYMENT, ),
+        "tax_free_payment": (Account.type == AccountType.TAX_FREE_PAYMENT, ),
     }
 
     def get_total_for_tax_calculate(self) -> dict[Annotated[int, "year"], DeductibleExpense]:
@@ -83,6 +93,11 @@ class EntryRepository(BaseRepository[Entry, EntryCreateSchema, EntryUpdateSchema
                 furusato_nozei=float(str(d.get(AccountTaxKeyType.FURUSATO_NOZEI, 0))),
                 life_insurance_new=float(str(d.get(AccountTaxKeyType.LIFE_INSURANCE_NEW, 0))),
                 care_medical_insurance=float(str(d.get(AccountTaxKeyType.CARE_MEDICAL_INSURANCE, 0))),
+                social_insurance=float(str(d.get(AccountTaxKeyType.SOCIAL_INSURANCE, 0))),
+                income_tax=float(str(d.get(AccountTaxKeyType.INCOME_TAX, 0))),
+                resident_tax=float(str(d.get(AccountTaxKeyType.RESIDENT_TAX, 0))),
+                total_payment=float(str(d.get("total_payment", 0))),
+                tax_free_payment=float(str(d.get("tax_free_payment", 0))),
             )
             for year, d in stats.items()
         }
