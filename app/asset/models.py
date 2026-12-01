@@ -66,6 +66,7 @@ class AccountType(enum.StrEnum):
     EXPENSE = "expense"  # 費用カテゴリ（食費>食料品 など）
     INCOME = "income"  # 収入カテゴリ
     PAYMENT = "payment"
+    TAX_FREE_PAYMENT = "tax_free_payment"
     DEDUCTION = "deduction"
     EQUITY = "equity"  # 期首残高・未分類の支払元
 
