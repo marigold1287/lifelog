@@ -5,6 +5,7 @@ const props = defineProps<{
   value: number | string | null | undefined
 }>()
 
+
 const colorClass = computed(() => {
   const n = Number(props.value)
   if (props.value == null || props.value === '' || Number.isNaN(n)) return ''
@@ -12,6 +13,8 @@ const colorClass = computed(() => {
   if (n > 0) return 'text-green'
   return ''
 })
+
+
 </script>
 
 <template>

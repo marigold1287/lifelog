@@ -16,6 +16,7 @@ class HoldingRepository(BaseRepository[Holding, InputSchema, InputSchema]):
         AccountType.PAYMENT,
         AccountType.DEDUCTION,
         AccountType.EQUITY,
+        AccountType.TAX_FREE_PAYMENT,
     }
 
     _acquisition_cost = func.sum(Entry.quantity * Entry.unit_price / Holding.price_per_units).label("acquisition_cost")
