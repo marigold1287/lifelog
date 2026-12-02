@@ -106,7 +106,7 @@
             <template #item.acquisition_cost="{ value }">{{ formatMoney(value) }}</template>
             <template #item.current_value="{ value }">{{ formatMoney(value) }}</template>
             <template #item.profit_loss="{ value }">
-                <ProfitLoss :value="value">{{ value }}</ProfitLoss>
+                <ProfitLoss :value="value">{{ formatMoney(value) }}</ProfitLoss>
             </template>
             <template #item.profit_loss_rate="{ value }">
                 <ProfitLoss :value="value">{{ value }}</ProfitLoss>
@@ -123,7 +123,7 @@
                     <td></td>
                     <td>{{ formatMoney(total.acquisition_cost) }}</td>
                     <td>{{ formatMoney(total.current_value) }}</td>
-                    <td><ProfitLoss :value="total.profit_loss">{{ total.profit_loss }}</ProfitLoss></td>
+                    <td><ProfitLoss :value="total.profit_loss">{{ formatMoney(total.profit_loss) }}</ProfitLoss></td>
                     <td><ProfitLoss :value="total.profit_loss_rate">{{ total.profit_loss_rate }}</ProfitLoss></td>
                 </tr>
             </template>
