@@ -1,7 +1,7 @@
 from sqlalchemy.orm import selectinload
 from sqlalchemy import select
 from app.book.work.models import WorkAuthor, Work
-from .schemas import UpdateSchema, CreateSchema, AliasRecord
+from .schemas import UpdateSchema, CreateSchema, AliasUpdate, AliasCreate
 from .models import Author, AuthorAlias
 from app.commons import BaseRepository
 
@@ -23,5 +23,5 @@ class AuthorRepository(BaseRepository[Author, CreateSchema, UpdateSchema]):
             ).scalars()
         )
 
-class AliasRepository(BaseRepository[AuthorAlias, AliasRecord, AliasRecord]):
+class AliasRepository(BaseRepository[AuthorAlias, AliasCreate, AliasUpdate]):
     model = AuthorAlias
