@@ -1,7 +1,7 @@
 from app.db import Base, validate_non_empty_string, normalize_value
 from typing import List, TYPE_CHECKING
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
-from sqlalchemy import ForeignKey
+from sqlalchemy import ForeignKey, UniqueConstraint
 
 if TYPE_CHECKING:
     from app.book.work import WorkAuthor
@@ -28,12 +28,8 @@ class Author(Base):
     def validate_name(self, key, value):
         return validate_non_empty_string(value, "著者名")
 
-    @validates("yomigana")
-    def validate_yomigana(self, key, value):
-        return normalize_value(value)
-
-    @validates("note")
-    def validate_note(self, key, value):
+    @validates("yomigana", "note")
+    def validate_nullable(self, key, value):
         return normalize_value(value)
 
 class AuthorAlias(Base):
@@ -43,6 +39,12 @@ class AuthorAlias(Base):
     alias: Mapped[str] = mapped_column()
 
     author: Mapped["Author"] = relationship(back_populates="aliases")
+
+
+    __table_args__ = (
+        UniqueConstraint("author_id", "alias", name="uq_author_alias"),
+    )
+
 
     @validates("alias")
     def validate_alias(self, key, alias):

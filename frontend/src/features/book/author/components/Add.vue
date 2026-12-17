@@ -12,7 +12,7 @@
     const author = ref<AuthorInput>({
         name: "",
         yomigana: "",
-        alias_records: [{id: null, alias: ""}],
+        aliases: [{id: null, alias: ""}],
         note: ""
     })
 

@@ -1,6 +1,7 @@
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from app.book.schemas import AliasRecord, AliasValidatorMixin, normalize_records
+from app.book.schemas import AliasRecord
 from app.db import validate_non_empty_string, DomainValidationError, normalize_value
+from app.validators import filter_records
 from .models import PublisherAlias, Publisher, Label
 
 class BaseSchema(BaseModel):
@@ -11,34 +12,38 @@ class BaseSchema(BaseModel):
 
 class LabelRecord(BaseModel):
     id: int | None = None
-    name: str
+    name: str = Field(min_length=1)
+
+    model_config = ConfigDict(str_strip_whitespace=True)
 
 class ValidatorMixin:
     @field_validator("name")
     @classmethod
     def validate_name(cls, value: str) -> str:
-        try:
-            return validate_non_empty_string(value, "出版社名")
-        except DomainValidationError as e:
-            raise ValueError(str(e)) from e
+        return validate_non_empty_string(value, "出版社名")
 
     @field_validator("yomigana")
     @classmethod
     def normalize_yomigana(cls, value: str | None) -> str | None:
         return normalize_value(value)
-    
+
+    @field_validator("alias_records", mode="before")
+    @classmethod
+    def filter_aliases(cls, records):
+        return filter_records(records, AliasRecord)
+
     @field_validator("label_records", mode="before")
     @classmethod
-    def normalize_label_records(cls, value):
-        return normalize_records(value, "name")
-
-class CreateSchema(AliasValidatorMixin, ValidatorMixin, BaseSchema):
+    def filter_labels(cls, records):
+        return filter_records(records, LabelRecord)
+    
+class CreateSchema(ValidatorMixin, BaseSchema):
     pass
 
 class ResponseSchema(BaseSchema):
     id: int
 
-class UpdateSchema(AliasValidatorMixin, ValidatorMixin, BaseSchema):
+class UpdateSchema(ValidatorMixin, BaseSchema):
     name: str
     yomigana: str | None
     alias_records: list[AliasRecord]

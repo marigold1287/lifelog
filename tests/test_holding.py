@@ -18,6 +18,7 @@ def test_create(holding_repo):
 
     assert isinstance(record.id, int)
 
+@pytest.mark.external
 @pytest.mark.asyncio
 async def test_fetch_price(holding_sample, session):
     result = await fetch_holding_prices(session)

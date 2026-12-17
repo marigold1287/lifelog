@@ -145,6 +145,16 @@
             rel="noopener noreferrer"
         />
 
+        <v-btn
+            v-if="item.amazon_asin?.startsWith('B')"
+            icon="mdi-book-open-variant"
+            variant="text"
+            size="small"
+            :href="`https://read.amazon.co.jp/?asin=${item.amazon_asin}`"
+            target="_blank"
+            rel="noopener noreferrer"
+        />
+
         <v-date-input
             v-model="item.registration_date"
             label="登録日"

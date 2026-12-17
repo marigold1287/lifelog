@@ -17,6 +17,8 @@ class YearlyTotal:
 
 
 class Repository(BaseRepository[Payslip, CreateSchema, UpdateSchema]):
+    model = Payslip
+
     def get_latest(self) -> Payslip | None:
         return self.session.execute(
             select(Payslip)
@@ -50,5 +52,5 @@ class Repository(BaseRepository[Payslip, CreateSchema, UpdateSchema]):
 
 
 def get_repository(session: Session = Depends(get_session)) -> Repository:
-    return Repository(Payslip, session)
+    return Repository(session)
 
