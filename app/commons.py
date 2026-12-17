@@ -1,7 +1,7 @@
-from typing import Generic, TypeVar, Annotated, Callable, NoReturn, Any, Protocol
+from typing import  Annotated, Callable, NoReturn, Any, Protocol
 from collections.abc import Iterable, Mapping
 from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session, DeclarativeBase
+from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import UnaryExpression
 from sqlalchemy.orm.interfaces import ORMOption
 from sqlalchemy import select
@@ -27,11 +27,11 @@ def create_id_model_mapper[T: HasOptionalId](models: Iterable[T], condition: Cal
 
 
 # 任意のモデル・スキーマを受け入れるための型変数
-ModelType = TypeVar("ModelType", bound=DeclarativeBase)
-ResponseSchemaType = TypeVar("ResponseSchemaType", bound=BaseModel)
-ResponseDetailSchemaType = TypeVar("ResponseDetailSchemaType", bound=BaseModel)
-CreateSchemaType = TypeVar("CreateSchemaType", bound=BaseModel)
-UpdateSchemaType = TypeVar("UpdateSchemaType", bound=BaseModel)
+# ModelType = TypeVar("ModelType", bound=DeclarativeBase)
+# ResponseSchemaType = TypeVar("ResponseSchemaType", bound=BaseModel)
+# ResponseDetailSchemaType = TypeVar("ResponseDetailSchemaType", bound=BaseModel)
+# CreateSchemaType = TypeVar("CreateSchemaType", bound=BaseModel)
+# UpdateSchemaType = TypeVar("UpdateSchemaType", bound=BaseModel)
 
 
 class BaseRepository[ModelType, CreateSchemaType: BaseModel, UpdateSchemaType: BaseModel]:
@@ -90,7 +90,7 @@ class BaseRepository[ModelType, CreateSchemaType: BaseModel, UpdateSchemaType: B
         safe_flush(self.session)
 
 
-class BaseService(Generic[ModelType, CreateSchemaType, UpdateSchemaType]):
+class BaseService[ModelType, CreateSchemaType, UpdateSchemaType]:
     def __init__(self, repo: BaseRepository[ModelType, CreateSchemaType, UpdateSchemaType]):
         self.repo = repo
 
