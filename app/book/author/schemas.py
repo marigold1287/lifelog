@@ -1,63 +1,59 @@
-from pydantic import BaseModel, ConfigDict, Field, field_validator
-from app.book.schemas import AliasRecord, AliasValidatorMixin
-from app.db import validate_non_empty_string, DomainValidationError, normalize_value
-from .models import Author, AuthorAlias
+from pydantic import BaseModel, Field, field_validator, ConfigDict, ValidationError
+from app.book.schemas import AliasRecord
+from app.db import validate_non_empty_string, normalize_value
+from app.validators import filter_records
+
+def deduplicate_records(records, field_name):
+    if not isinstance(records, list):
+        return records
+
+    seen = set()
+    unique_records = []
+
+    for record in records:
+        value = getattr(record, field_name)
+        if value not in seen:
+            seen.add(value)
+            unique_records.append(record)
+
+    return unique_records
 
 class ValidatorMixin:
-    @field_validator("name")
+    @field_validator("yomigana", "note")
     @classmethod
-    def validate_name(cls, value: str) -> str:
-        try:
-            return validate_non_empty_string(value, "著者名")
-        except DomainValidationError as e:
-            raise ValueError(str(e)) from e
-
-    @field_validator("yomigana")
-    @classmethod
-    def validate_yomigana(cls, value: str | None) -> str | None:
+    def normalize_yomigana_note(cls, value) -> str | None:
         return normalize_value(value)
 
-    @field_validator("note")
+    @field_validator("aliases", mode="before")
     @classmethod
-    def validate_note(cls, value: str | None) -> str | None:
-        return normalize_value(value)
+    def filter_aliases(cls, records):
+        return filter_records(records, AliasRecord)
+
+    @field_validator("aliases", mode="after")
+    @classmethod
+    def deduplicate_aliases(
+        cls, records
+    ):
+        return deduplicate_records(records, "alias")
 
 
 class BaseSchema(BaseModel):
-    name: str
-    yomigana: str | None = None
-    note: str | None = None
-    alias_records: list[AliasRecord] = Field(default_factory=list)
+    name: str = Field(min_length=1)
+    yomigana: str | None = Field(min_length=1, default=None)
+    note: str | None = Field(min_length=1, default=None)
+    aliases: list[AliasRecord] = Field(default_factory=list)
 
+    model_config = ConfigDict(
+        str_strip_whitespace=True,
+        coerce_numbers_to_str=True,
+    )
 
-class CreateSchema(ValidatorMixin, AliasValidatorMixin, BaseSchema):
+class CreateSchema(ValidatorMixin, BaseSchema):
     pass
 
 class ResponseSchema(BaseSchema):
     id: int
 
-class UpdateSchema(ValidatorMixin, AliasValidatorMixin, BaseSchema):
-    name: str
-    yomigana: str | None
-    note: str | None
-    alias_records: list[AliasRecord]
+class UpdateSchema(CreateSchema):
+    pass
 
-def to_alias_schema(alias: AuthorAlias) -> AliasRecord:
-    return AliasRecord(
-        id=alias.id,
-        alias=alias.alias,
-    )
-
-def to_response_schema(author: Author) -> ResponseSchema:
-    alias_records = [
-        to_alias_schema(alias)
-        for alias in author.aliases
-    ]
-
-    return ResponseSchema(
-        id=author.id,
-        name=author.name,
-        yomigana=author.yomigana,
-        note=author.note,
-        alias_records=alias_records,
-    )

@@ -1,6 +1,5 @@
 from pydantic import BaseModel, ConfigDict,  field_validator
 from app.db import validate_non_empty_string, DomainValidationError, normalize_value
-from app.book.schemas import normalize_records
 from .models import Work
 from app.book.book.schemas import (
     to_input_schema as to_book_input_schema,
@@ -41,11 +40,6 @@ class ValidatorMixin:
             return validate_non_empty_string(value, "レーベル名")
         except DomainValidationError as e:
             raise ValueError(str(e)) from e
-
-    @field_validator("author_records", mode="before")
-    @classmethod
-    def normalize_author_records(cls, value):
-        return normalize_records(value, "name")
 
 class InputResponseSchema(BaseModel):
     title: str

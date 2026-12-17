@@ -4,7 +4,7 @@ export function generateSearchText(author: AuthorView) {
     return [
         author.name,
         author.yomigana,
-        ...author.alias_records.map(record => record.alias),
+        ...author.aliases.map(record => record.alias),
     ]
     .filter(value => value != null)
     .join(" ")

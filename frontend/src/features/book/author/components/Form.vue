@@ -50,7 +50,7 @@
 
         <RecordListEditor
             item-key="alias"
-            v-model="author.alias_records"
+            v-model="author.aliases"
         />
 
         <h3>Note</h3>

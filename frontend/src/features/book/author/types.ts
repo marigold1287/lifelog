@@ -8,12 +8,12 @@ export interface AuthorView {
     name: string
     yomigana: string | null
     note: string | null
-    alias_records: AliasRecord[]
+    aliases: AliasRecord[]
 }
 
 export interface AuthorInput {
     name: string
     yomigana: string | null
     note: string | null
-    alias_records: AliasRecord[]
+    aliases: AliasRecord[]
 }
