@@ -3,7 +3,7 @@ from fastapi import Depends
 from app.commons import BaseService, create_id_model_mapper, sync_data_and_records
 from app.db import NotFoundError, get_session
 from .models import Author, AuthorAlias
-from .schemas import CreateSchema ,UpdateSchema, AliasRecord
+from .schemas import CreateSchema ,UpdateSchema, AliasUpdate
 from .repository import AuthorRepository, AliasRepository
 
 
@@ -14,7 +14,7 @@ class AuthorService(BaseService[Author, CreateSchema, UpdateSchema]):
         super().__init__(repo)
         self.alias_repo = alias_repo
 
-    def sync_data_and_records(self, parent_key_map: dict[str, int], incoming_data: list[AliasRecord] , records: list[AuthorAlias]) -> None:
+    def sync_data_and_records(self, parent_key_map: dict[str, int], incoming_data: list[AliasUpdate] , records: list[AuthorAlias]) -> None:
         existing = create_id_model_mapper(records)
         incoming = create_id_model_mapper(incoming_data, lambda d: d.id is not None)
 
