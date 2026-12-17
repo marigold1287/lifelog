@@ -9,10 +9,10 @@ class AuthorRepository(BaseRepository[Author, CreateSchema, UpdateSchema]):
     model = Author
 
     def get_all_with_alias(self):
-        return super()._get_list([selectinload(Author.aliases)])
+        return super()._get_list(selectinload(Author.aliases))
 
     def get_with_alias(self, key: int):
-        return self._get_with(key, [selectinload(Author.aliases)])
+        return self._get_with(key, selectinload(Author.aliases))
 
     def get_author_works(self, author_id: int) -> list[Work]:
         return list(
