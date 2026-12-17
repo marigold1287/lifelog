@@ -1,4 +1,5 @@
-from typing import Generic, TypeVar, Type, Callable, NoReturn, Any
+from typing import Generic, TypeVar, Annotated, Callable, NoReturn, Any, Protocol
+from collections.abc import Iterable, Mapping
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session, DeclarativeBase
 from sqlalchemy.sql.elements import UnaryExpression
@@ -6,7 +7,24 @@ from sqlalchemy.orm.interfaces import ORMOption
 from sqlalchemy import select
 from pydantic import BaseModel
 from pydantic.main import IncEx
-from app.db import safe_commit, safe_flush, NotFoundError
+from app.db import safe_flush, NotFoundError
+
+class HasId(Protocol):
+    @property
+    def id(self) -> int: ...
+
+class HasOptionalId(Protocol):
+    @property
+    def id(self) -> int | None: ...
+
+def create_id_model_mapper[T: HasOptionalId](models: Iterable[T], condition: Callable[[T], bool] | None = None) -> dict[int, T]:
+    return {
+        model.id: model 
+        for model in models 
+        if model.id is not None 
+        and (condition is None or condition(model))
+    }
+
 
 # 任意のモデル・スキーマを受け入れるための型変数
 ModelType = TypeVar("ModelType", bound=DeclarativeBase)
@@ -15,11 +33,12 @@ ResponseDetailSchemaType = TypeVar("ResponseDetailSchemaType", bound=BaseModel)
 CreateSchemaType = TypeVar("CreateSchemaType", bound=BaseModel)
 UpdateSchemaType = TypeVar("UpdateSchemaType", bound=BaseModel)
 
-class BaseRepository(Generic[ModelType, CreateSchemaType, UpdateSchemaType]):
+
+class BaseRepository[ModelType, CreateSchemaType: BaseModel, UpdateSchemaType: BaseModel]:
+    model: type[ModelType]
     default_order_by: tuple[UnaryExpression, ...] = tuple()
 
-    def __init__(self, model: Type[ModelType], session: Session):
-        self.model = model
+    def __init__(self, session: Session):
         self.session = session
 
     def _raise_not_found_error(self) -> NoReturn:
@@ -56,8 +75,17 @@ class BaseRepository(Generic[ModelType, CreateSchemaType, UpdateSchemaType]):
         safe_flush(self.session)
         return record
 
-    def delete(self, key: int) -> None:
-        record = self.get(key)
+    def delete(self, key_or_model: int | ModelType) -> None:
+        if isinstance(key_or_model, int):
+            record = self.get(key_or_model)
+        elif isinstance(key_or_model, self.model):
+            record = key_or_model
+        else:
+            raise TypeError(
+                f"key_or_model must be int or {self.model.__name__}, "
+                f"got {type(key_or_model).__name__}"
+            )
+
         self.session.delete(record)
         safe_flush(self.session)
 
@@ -81,39 +109,80 @@ class BaseService(Generic[ModelType, CreateSchemaType, UpdateSchemaType]):
     def delete(self, key: int) -> None:
         self.repo.delete(key)
 
+AnyService = BaseService[Any, Any, Any]
 
-class BaseRouter(Generic[ResponseSchemaType, ResponseDetailSchemaType, CreateSchemaType, UpdateSchemaType]):
+class BaseRouter[
+    ResponseSchemaType: BaseModel,
+    ResponseDetailSchemaType: BaseModel,
+    CreateSchemaType: BaseModel,
+    UpdateSchemaType: BaseModel,
+]:
     prefix: str = ""
     response_schema: type[ResponseSchemaType]
     response_detail_schema: type[ResponseDetailSchemaType]
     create_schema: type[CreateSchemaType]
     update_schema: type[UpdateSchemaType]
 
-    def __init__(self, get_service: Callable[..., BaseService]):
+    def _register_extra_routes(self, dep) -> None:
+        pass  # サブクラスで上書き
+
+    def __init__(self, get_service: Callable[..., AnyService]):
         self.router = APIRouter(prefix=self.prefix)
         response = self.response_schema
         response_detail = self.response_detail_schema
         create_schema = self.create_schema
         update_schema = self.update_schema
 
-        
+        dep = Depends(get_service)
+
+        self._register_extra_routes(dep)
 
         @self.router.get("", response_model=list[response])
-        def get_all(service: BaseService = Depends(get_service)):
+        def get_all(service: Annotated[AnyService, dep]):
             return service.get_all()
 
         @self.router.get("/{key}", response_model=response_detail)
-        def get(key: int, service: BaseService = Depends(get_service)):
+        def get(key: int, service: Annotated[AnyService, dep]):
             return service.get(key)
 
         @self.router.post("", response_model=response_detail, status_code=201)
-        def create(data: create_schema, service: BaseService = Depends(get_service)):  # type: ignore[reportInvalidTypeForm]
+        def create(data: create_schema, service: Annotated[AnyService, dep]):  # pyright: ignore[reportInvalidTypeForm]
             return service.create(data)
 
         @self.router.put("/{key}", response_model=response_detail)
-        def update(key: int, data: update_schema, service: BaseService = Depends(get_service)):  # type: ignore[reportInvalidTypeForm]
+        def update(key: int, data: update_schema, service: Annotated[AnyService, dep]): # pyright: ignore[reportInvalidTypeForm]
             return service.update(key, data)
 
         @self.router.delete("/{key}", status_code=204)
-        def delete(key: int, service: BaseService = Depends(get_service)):
+        def delete(key: int, service: Annotated[AnyService, dep]):
             service.delete(key)
+
+
+
+def sync_data_and_records[D: HasOptionalId](
+    repo: BaseService[Any, D, D],
+    parent_keys: Mapping[str, int],
+    incoming: Iterable[D],
+    existing: Iterable[HasId],
+) -> None:
+    existing_ids = create_id_model_mapper(existing)
+    to_create: list[D] = []
+    to_update: dict[int, D] = {}
+
+    for data in incoming:
+        if data.id is None:
+            to_create.append(data)
+        elif data.id in to_update:
+            raise ValueError(f"IDが重複しています: {data.id}")
+        else:
+            to_update[data.id] = data
+
+    if unknown := to_update.keys() - existing_ids:
+        raise NotFoundError(f"この親に属さないデータが含まれています: {unknown}")
+
+    for id_ in existing_ids - to_update.keys():
+        repo.delete(id_)
+    for id_, data in to_update.items():
+        repo.update(id_, data, exclude={"id"})
+    for data in to_create:
+        repo.create(data, exclude={"id"}, **parent_keys)

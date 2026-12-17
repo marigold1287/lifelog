@@ -61,7 +61,7 @@ async def unique_constraint_exception_handler(request: Request, exc: UniqueConst
         status_code=409,
         content={
             "code": "unique_constraint_violation",
-            "message": "すでに登録されています",
+            "message": "データが重複しています。",
         }
     )
 

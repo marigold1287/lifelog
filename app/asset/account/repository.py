@@ -7,6 +7,8 @@ from .schemas import InputSchema
 from app.commons import BaseRepository
 
 class AccountRepository(BaseRepository[Account, InputSchema, InputSchema]):
+    model = Account
+
     def _base_statement(self):
         Parent = aliased(Account)
 
@@ -61,4 +63,4 @@ class AccountRepository(BaseRepository[Account, InputSchema, InputSchema]):
         return self.session.execute(stmt).scalars().all()
 
 def get_account_repository(session: Session = Depends(get_session)) -> AccountRepository:
-    return AccountRepository(Account, session)
+    return AccountRepository(session)

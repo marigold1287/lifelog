@@ -26,6 +26,7 @@ class DeductibleExpense:
     tax_free_payment: float = 0
 
 class TransactionRepository(BaseRepository[Transaction, CreateSchema, UpdateSchema]):
+    model = Transaction
     default_order_by = (Transaction.trade_date.desc(), )
 
     def get_first_trade_date(self):
@@ -35,9 +36,11 @@ class TransactionRepository(BaseRepository[Transaction, CreateSchema, UpdateSche
         return self._get_with(key, selectinload(Transaction.entries))
     
 def get_transaction_repository(session: Session = Depends(get_session)) -> TransactionRepository:
-    return TransactionRepository(Transaction, session)
+    return TransactionRepository(session)
 
 class EntryRepository(BaseRepository[Entry, EntryCreateSchema, EntryUpdateSchema]):
+    model = Entry
+
     def is_trading_transaction_entry(self, entry: Entry):
         holding = self.session.get(Holding, entry.holding_id)
         if holding is None:
@@ -105,7 +108,7 @@ class EntryRepository(BaseRepository[Entry, EntryCreateSchema, EntryUpdateSchema
         return expenses
 
 def get_entry_repository(session: Session = Depends(get_session)) -> EntryRepository:
-    return EntryRepository(Entry, session)
+    return EntryRepository(session)
 
 
 def get_total_by_date(

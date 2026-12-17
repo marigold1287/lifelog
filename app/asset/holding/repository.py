@@ -8,6 +8,7 @@ from .schemas import InputSchema, AccountSummarySchema, HoldingSummarySchema
 from app.commons import BaseRepository
 
 class HoldingRepository(BaseRepository[Holding, InputSchema, InputSchema]):
+    model = Holding
     default_order_by = (Holding.type, )
 
     _excluded_types = {
@@ -83,5 +84,5 @@ class HoldingRepository(BaseRepository[Holding, InputSchema, InputSchema]):
         ]
 
 def get_holding_repository(session: Session = Depends(get_session)) -> HoldingRepository:
-    return HoldingRepository(Holding, session)
+    return HoldingRepository(session)
     
