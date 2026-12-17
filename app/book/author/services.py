@@ -56,10 +56,10 @@ class AuthorService(BaseService[Author, CreateSchema, UpdateSchema]):
         return author
 
 
-    def get_all_with_alias(self):
+    def get_all(self):
         return self.repo.get_all_with_alias()
 
-    def get_with_alias(self, key: int):
+    def get(self, key: int):
         return self.repo.get_with_alias(key)
 
     def get_author_works(self, author_id: int):
