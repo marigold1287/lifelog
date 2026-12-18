@@ -270,6 +270,7 @@ class KakeiboRepository:
                     AccountType.EXPENSE,
                     AccountType.INCOME,
                     AccountType.PAYMENT,
+                    AccountType.TAX_FREE_PAYMENT,
                     AccountType.DEDUCTION,
                 ]),
             )
@@ -447,7 +448,7 @@ class KakeiboRepository:
         payment = [
             serialize(node)
             for node in roots
-            if node["type"] == AccountType.PAYMENT
+            if node["type"] == AccountType.PAYMENT or node["type"] == AccountType.TAX_FREE_PAYMENT
         ]
 
         deduction = [
@@ -470,7 +471,7 @@ class KakeiboRepository:
 
         total_payment = sum(
             (node["total_quantity"] for node in roots
-            if node["type"] == AccountType.PAYMENT.value),
+            if node["type"] == AccountType.PAYMENT.value or node["type"] == AccountType.TAX_FREE_PAYMENT),
             Decimal("0"),
         )
 
