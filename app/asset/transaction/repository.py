@@ -73,7 +73,7 @@ class EntryRepository(BaseRepository[Entry, EntryCreateSchema, EntryUpdateSchema
             stmt = (
                 select(
                     year.label("year"),
-                    func.sum(func.abs(Entry.quantity)).label("total"),
+                    func.abs(func.sum(Entry.quantity)).label("total"),
                 )
                 .join(Transaction, Entry.transaction_id == Transaction.id)
                 .join(Account, Entry.account_id == Account.id)
