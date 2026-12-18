@@ -80,7 +80,7 @@
                 entries.value = entry_result
 
                 expenseEntries.value = entry_result.filter(e => e.account_type == "expense");
-                incomeEntries.value = entry_result.filter(e => e.account_type == "income" || e.account_type == "payment" || e.account_type == "deduction");
+                incomeEntries.value = entry_result.filter(e => e.account_type == "income" || e.account_type == "payment" || e.account_type == "tax_free_payment" || e.account_type == "deduction");
                 transferEntries.value = entry_result.filter(e => 
                 e.account_type == "bank" || 
                 e.account_type == "taxable" || 
