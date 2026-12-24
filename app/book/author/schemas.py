@@ -1,23 +1,16 @@
-from pydantic import BaseModel, Field, field_validator, ConfigDict
+from pydantic import BaseModel, Field, field_validator, ConfigDict, OnErrorOmit
 from app.book.schemas import  AliasCreate, AliasResponse, AliasUpdate
-from app.db import  normalize_value
-from app.validators import filter_records, deduplicate_records
-from typing import get_args
+from app.validators import deduplicate_records, NonEmptyStr
 
 class ValidatorMixin:
     name: str = Field(min_length=1)
-    yomigana: str | None = Field(min_length=1, default=None)
-    note: str | None = Field(min_length=1, default=None)
+    yomigana: NonEmptyStr = None
+    note: NonEmptyStr = None
 
     model_config = ConfigDict(
         str_strip_whitespace=True,
         coerce_numbers_to_str=True,
     )
-
-    @field_validator("yomigana", "note")
-    @classmethod
-    def normalize_yomigana_note(cls, value) -> str | None:
-        return normalize_value(value)
 
     @field_validator("aliases", mode="after")
     @classmethod
@@ -36,14 +29,11 @@ class ResponseSchema(BaseSchema):
     id: int
     aliases: list[AliasResponse]
 
-class CreateSchema(ValidatorMixin, BaseSchema):
-    aliases: list[AliasCreate] = Field(default_factory=list)
+class _SchemaBase[AliasT: BaseModel](ValidatorMixin, BaseSchema):
+    aliases: list[OnErrorOmit[AliasT]] = Field(default_factory=list)
 
-    @field_validator("aliases", mode="before")
-    @classmethod
-    def filter_aliases(cls, records):
-        item_type = get_args(cls.model_fields["aliases"].annotation)[0]
-        return filter_records(records, item_type)
+class CreateSchema(_SchemaBase[AliasCreate]):
+    pass
 
-class UpdateSchema(CreateSchema):
-    aliases: list[AliasUpdate] = Field(default_factory=list)
+class UpdateSchema(_SchemaBase[AliasUpdate]):
+    pass
