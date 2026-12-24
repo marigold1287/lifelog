@@ -31,32 +31,13 @@ class Book(Base):
     def latest_read_date(self):
         if not self.readings:
             return None
-        return max(reading.read_date for reading in self.readings)
-
-    @validates("title")
-    def validate_title(self, key, title):
-        return normalize_value(title)
-
-    @validates("volume")
-    def validate_volume(self, key, volume):
-        return normalize_value(volume)
-
-
-    @validates("ndlbib")
-    def validate_ndlbib(self, key, ndl):
-        return normalize_value(ndl)
-
-    @validates("isbn")
-    def validate_isbn(self, key, isbn: str | None):
-        isbn = normalize_value(isbn)
-        if isbn is None:
-            return None
-
-        return isbn.strip().replace("-", "").replace("ー", "")
-
-    @validates("amazon_asin")
-    def validate_amazon_asin(self, key, amazon_asin: str | None):
-        return normalize_value(amazon_asin)
+    __table_args__ = (
+        not_blank("title", "book", nullable=True),
+        not_blank("volume", "book", nullable=True),
+        not_blank("isbn", "book", nullable=True),
+        not_blank("amazon_asin", "book", nullable=True),
+        not_blank("ndlbib", "book", nullable=True),
+    )
     
 class BookReading(Base):
     __tablename__ = "book_reading"
