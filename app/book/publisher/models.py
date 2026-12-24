@@ -1,13 +1,19 @@
-from app.db import Base, validate_non_empty_string, normalize_value
+from app.db import Base, not_blank
 from typing import List, TYPE_CHECKING
 from sqlalchemy import ForeignKey, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 if TYPE_CHECKING:
     from app.book.work import Work
 
 class Publisher(Base):
     __tablename__ = "publisher"
+
+    __table_args__ = (
+        not_blank("name", "publisher"),
+        not_blank("yomigana", "publisher", nullable=True),
+    )
+
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(unique=True)
     yomigana: Mapped[str | None] = mapped_column()
@@ -25,14 +31,6 @@ class Publisher(Base):
     def works(self):
         return [work for label in self.labels for work in label.works]
 
-    @validates("name")
-    def validate_name(self, key, name):
-        return validate_non_empty_string(name, "出版社名")
-
-    @validates("yomigana")
-    def validate_yomigana(self, key, yomigana):
-        return normalize_value(yomigana)
-
 class Label(Base):
     __tablename__ = "label"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -44,11 +42,8 @@ class Label(Base):
 
     __table_args__ = (
         UniqueConstraint("publisher_id", "name", name="uq_publisher_label_name"),
+        not_blank("name", "label"),
     )
-
-    @validates("name")
-    def validate_alias(self, key, alias):
-        return validate_non_empty_string(alias, "レーベル名")
 
 class PublisherAlias(Base):
     __tablename__ = "publisher_alias"
@@ -58,6 +53,7 @@ class PublisherAlias(Base):
 
     publisher: Mapped["Publisher"] = relationship(back_populates="aliases")
 
-    @validates("alias")
-    def validate_alias(self, key, alias):
-        return validate_non_empty_string(alias, "エイリアス")
+    __table_args__ = (
+        UniqueConstraint("publisher_id", "alias", name="uq_publisher_alias_publisher_alias"),
+        not_blank("alias", "publisher_alias"),
+    )

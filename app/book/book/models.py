@@ -1,4 +1,4 @@
-from app.db import Base, normalize_value
+from app.db import Base, normalize_value, not_blank
 from typing import List
 from datetime import date
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
@@ -22,41 +22,24 @@ class Book(Base):
 
     work: Mapped["Work"] = relationship(back_populates="books")
 
-    readings: Mapped[List["BookReading"]] = relationship(
+    read_dates: Mapped[List["BookReading"]] = relationship(
         back_populates="book",
         cascade="all, delete-orphan",
     )
 
     @property
     def latest_read_date(self):
-        if not self.readings:
+        if not self.read_dates:
             return None
-        return max(reading.read_date for reading in self.readings)
+        return max(reading.read_date for reading in self.read_dates)
 
-    @validates("title")
-    def validate_title(self, key, title):
-        return normalize_value(title)
-
-    @validates("volume")
-    def validate_volume(self, key, volume):
-        return normalize_value(volume)
-
-
-    @validates("ndlbib")
-    def validate_ndlbib(self, key, ndl):
-        return normalize_value(ndl)
-
-    @validates("isbn")
-    def validate_isbn(self, key, isbn: str | None):
-        isbn = normalize_value(isbn)
-        if isbn is None:
-            return None
-
-        return isbn.strip().replace("-", "").replace("ー", "")
-
-    @validates("amazon_asin")
-    def validate_amazon_asin(self, key, amazon_asin: str | None):
-        return normalize_value(amazon_asin)
+    __table_args__ = (
+        not_blank("title", "book", nullable=True),
+        not_blank("volume", "book", nullable=True),
+        not_blank("isbn", "book", nullable=True),
+        not_blank("amazon_asin", "book", nullable=True),
+        not_blank("ndlbib", "book", nullable=True),
+    )
     
 class BookReading(Base):
     __tablename__ = "book_reading"
@@ -65,4 +48,4 @@ class BookReading(Base):
     book_id: Mapped[int] = mapped_column(ForeignKey("book.id"))
     read_date: Mapped[date] = mapped_column()
 
-    book: Mapped["Book"] = relationship(back_populates="readings")
+    book: Mapped["Book"] = relationship(back_populates="read_dates")

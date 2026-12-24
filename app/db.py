@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, CheckConstraint
 from collections.abc import Iterator, Sequence, Callable
 from typing import TypeVar
 from sqlalchemy.orm import DeclarativeBase, sessionmaker, Session
@@ -126,6 +126,11 @@ def safe_flush(session: Session) -> None:
 
         raise e
 
+def not_blank(column: str, table: str, nullable: bool = False) -> CheckConstraint:
+    cond = f"length(trim({column})) > 0"
+    if nullable:
+        cond = f"{column} IS NULL OR {cond}"
+    return CheckConstraint(cond, name=f"ck_{table}_{column}_not_blank")
 
 def validate_non_empty_string(value: str, field_name: str = "名前") -> str:
     if not value or not value.strip():

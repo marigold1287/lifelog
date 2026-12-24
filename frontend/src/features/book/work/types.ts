@@ -1,12 +1,18 @@
 import type { BookInput, BookResponse } from "@/features/book/book/types"
 
+export interface Ref {
+    id: number
+    name: string
+    aliases: string[]
+}
+
 export interface WorkView {
     id: number
     title: string
     yomigana: string | null
-    publisher_id: number
-    label_id: number
-    author_ids: number[]
+    publisher: Ref
+    label: string
+    authors: Ref[]
 }
 
 export interface AuthorInput {
@@ -22,8 +28,8 @@ export interface WorkInput {
     publisher_id: number | null
     label: string
     label_id: number | null
-    author_records: AuthorInput[]
-    book_records: BookInput[]
+    authors: AuthorInput[]
+    books: BookInput[]
 }
 
 
@@ -34,6 +40,6 @@ export interface WorkResponse {
     publisher_id: number | null
     label: string
     label_id: number | null
-    author_records: AuthorInput[]
-    book_records: BookResponse[]
+    authors: AuthorInput[]
+    books: BookResponse[]
 }

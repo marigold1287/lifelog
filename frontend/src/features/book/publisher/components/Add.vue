@@ -12,8 +12,8 @@
     const publisher = ref<PublisherInput>({
         name: "",
         yomigana: "",
-        alias_records: [{id: null, alias: ""}],
-        label_records: [{id: null, name: "レーベルなし"}]
+        aliases: [{id: null, alias: ""}],
+        labels: [{id: null, name: "レーベルなし"}]
     })
 
     async function submit() {

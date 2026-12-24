@@ -1,15 +1,13 @@
 from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
-from app.db import get_session
-from .schemas import ResponseSchema, to_response_schema
-from . import repository
+from .schemas import ListSchema, to_response_schema
+from .services import get_book_service, BookService
 
 router = APIRouter(prefix="/api/book")
 
 # ブックリストというよりは読書記録リストが返される。
-@router.get("", response_model=list[ResponseSchema])
-def get_all(session: Session = Depends(get_session)):
-    books = repository.get_all(session)
+@router.get("", response_model=list[ListSchema])
+def get_all(service: BookService = Depends(get_book_service)):
+    books = service.get_all()
 
     return [
         record

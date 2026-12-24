@@ -1,6 +1,7 @@
 from typing import  Annotated, Callable, NoReturn, Any, Protocol
 from collections.abc import Iterable, Mapping
 from fastapi import APIRouter, Depends
+from sqlalchemy import ColumnExpressionArgument
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import UnaryExpression
 from sqlalchemy.orm.interfaces import ORMOption
@@ -26,14 +27,6 @@ def create_id_model_mapper[T: HasOptionalId](models: Iterable[T], condition: Cal
     }
 
 
-# 任意のモデル・スキーマを受け入れるための型変数
-# ModelType = TypeVar("ModelType", bound=DeclarativeBase)
-# ResponseSchemaType = TypeVar("ResponseSchemaType", bound=BaseModel)
-# ResponseDetailSchemaType = TypeVar("ResponseDetailSchemaType", bound=BaseModel)
-# CreateSchemaType = TypeVar("CreateSchemaType", bound=BaseModel)
-# UpdateSchemaType = TypeVar("UpdateSchemaType", bound=BaseModel)
-
-
 class BaseRepository[ModelType, CreateSchemaType: BaseModel, UpdateSchemaType: BaseModel]:
     model: type[ModelType]
     default_order_by: tuple[UnaryExpression, ...] = tuple()
@@ -47,8 +40,10 @@ class BaseRepository[ModelType, CreateSchemaType: BaseModel, UpdateSchemaType: B
     def get_all(self) -> list[ModelType]:
         return self._get_list()
 
-    def _get_list(self, *options: ORMOption) -> list[ModelType]:
+    def _get_list(self, *options: ORMOption, whereclauses: list[ColumnExpressionArgument[bool]] | None = None) -> list[ModelType]:
         stmt = select(self.model).options(*options).order_by(*self.default_order_by)
+        if whereclauses:
+            stmt = stmt.where(*whereclauses)
         return list(self.session.execute(stmt).scalars().all())
 
     

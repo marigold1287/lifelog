@@ -11,28 +11,10 @@
         works: WorkView[]
     }>()
 
-    const authors = ref<AuthorView[]>([])
-    const publishers = ref<PublisherView[]>([])
-
-    const publisherMap = computed(() =>
-        new Map(publishers.value.map(publisher => [publisher.id, publisher]))
-    )
-
-    const labelMap = computed(() =>
-        new Map(
-            publishers.value.flatMap(publisher => publisher.label_records)
-                .map(label => [label.id, label])
-        )
-    )
-
-    const authorMap = computed(() =>
-        generateAuthorMap(authors.value)
-    )
-
     const headers = [
         { title: 'ID', key: 'id' },
         { title: 'Title', key: 'title' },
-        { title: 'Authors', key: 'author_records' },
+        { title: 'Authors', key: 'authors' },
         { title: 'Publisher', key: 'publisher' },
         { title: 'Label', key: 'label' },
     ]
@@ -41,31 +23,14 @@
 
     const worksForTable = computed(() =>
         props.works.map(work => {
-            const publisher = publisherMap.value.get(work.publisher_id)
-            const label = labelMap.value.get(work.label_id)
-
-            const bookAuthors = work.author_ids
-                .map(id => authorMap.value.get(id))
-                .filter((author): author is AuthorView => author != null)
-
-            const authorFilterText = bookAuthors
-                .map(author => generateSearchText(author))
-                .join(" ")
-
             return {
                 ...work,
-                publisher_id: publisher?.id,
-                publisher: publisher?.name,
-                author_records: bookAuthors,
-                label: label?.name,
                 _searchText: [
                     work.title,
                     work.yomigana,
-                    authorFilterText,
-                    publisher?.name,
-                    publisher?.yomigana,
-                    ...(publisher?.alias_records ?? []).map(record => record.alias),
-                    label?.name,
+                    ...work.authors.map(a => a.name),
+                    work.publisher,
+                    work.label
                 ]
                     .filter(value => value != null)
                     .join(" ")
@@ -85,7 +50,7 @@
     }
 
     const customKeySort = {
-        author_records: (a: AuthorView[], b: AuthorView[]) => {
+        authors: (a: AuthorView[], b: AuthorView[]) => {
             const aNames = [...a]
                 .sort((x, y) => x.name.localeCompare(y.name, "ja"))
                 .map(author => author.name)
@@ -99,12 +64,6 @@
             return aNames.localeCompare(bNames, "ja")
         },
     }
-
-
-    onMounted(async () => {
-        authors.value = await knockApi<AuthorView[]>("/api/author") ?? []
-        publishers.value = await knockApi<PublisherView[]>("/api/publisher") ?? []
-    })
 
 </script>
 
@@ -132,20 +91,20 @@
             </RouterLink>
         </template>
 
-        <template #item.author_records="{ item }">
+        <template #item.authors="{ item }">
             <template
-                v-for="(author, index) in item.author_records"
+                v-for="(author, index) in item.authors"
                 :key="author.id"
             >
                 <RouterLink :to="`/author/${author.id}`">
                     {{ author.name }}
-                </RouterLink>{{ index < item.author_records.length - 1 ? ', ' : '' }}
+                </RouterLink>{{ index < item.authors.length - 1 ? ', ' : '' }}
             </template>
         </template>
 
         <template #item.publisher="{ item }">
-            <RouterLink :to="`/publisher/${item.publisher_id}`">
-                {{ item.publisher }}
+            <RouterLink :to="`/publisher/${item.publisher.id}`">
+                {{ item.publisher.name }}
             </RouterLink>
         </template>
     </v-data-table>

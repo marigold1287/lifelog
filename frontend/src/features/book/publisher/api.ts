@@ -35,10 +35,6 @@ export async function get(id: number | string) {
     return await knockApi<PublisherInput>(`${BASE_URL}/${id}`)
 }
 
-export async function getWorks(id: number | string) {
-    return await knockApi<WorkView[]>(`${BASE_URL}/${id}/works`)
-}
-
 export async function remove(id: number | string) {
     return await knockApiNoContent(
         `${BASE_URL}/${id}`,

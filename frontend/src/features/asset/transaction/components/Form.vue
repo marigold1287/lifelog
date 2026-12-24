@@ -28,7 +28,7 @@
         errorMessage: "",
     })
 
-    const totalQuantity = computed(() =>
+    const totalQuantity = computed(() => 
         transaction.value.entries.reduce((sum, e) => {
             const pricePerUnits = holdings.value.find(h => h.id == e.holding_id)?.price_per_units ?? 1
             const unitPrice = e.unit_price ?? 1
@@ -98,8 +98,8 @@
 
         emit("submit")
     }
-
     const required = (v: unknown) => (v !== null && v !== '' && v !== undefined) || '必須です'
+    const requiredRules = [required]
 
     onMounted(async () => {
         types.value = await getTransactionTypeList();
@@ -161,7 +161,7 @@
         >
             <v-autocomplete
                 v-model="item.account_id"
-                :rules="[required]"
+                :rules="requiredRules"
                 :tabindex="isInputted(item.account_id) ? -1 : undefined"
                 :items="accounts"
                 item-title="label"
@@ -172,7 +172,7 @@
             />
             <v-autocomplete
                 v-model="item.holding_id"
-                :rules="[required]"
+                :rules="requiredRules"
                 :items="holdings"
                 :tabindex="isInputted(item.holding_id) ? -1 : undefined"
                 item-title="name"
@@ -187,14 +187,14 @@
             />
             <v-number-input
                 v-model="item.quantity"
-                :rules="[required]"
+                :rules="requiredRules"
                 label="数量 or 価格*"
                 density="compact"
                 control-variant="hidden"
             />
             <v-number-input
                 v-model="item.unit_price"
-                :rules="[required]"
+                :rules="requiredRules"
                 label="株価 or 基準価額*"
                 :tabindex="isInputted(item.unit_price) ? -1 : undefined"
                 density="compact"

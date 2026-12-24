@@ -1,14 +1,21 @@
-from app.db import Base, validate_non_empty_string, normalize_value
+from app.db import Base, not_blank
 from typing import List, TYPE_CHECKING
-from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import ForeignKey, UniqueConstraint
 
 if TYPE_CHECKING:
-    from app.book.work import WorkAuthor
+    from app.book.work.models import WorkAuthor
 
 
 class Author(Base):
     __tablename__ = "author"
+
+    __table_args__ = (
+        not_blank("name", "author"),
+        not_blank("yomigana", "author", nullable=True),
+        not_blank("note", "author", nullable=True),
+    )
+
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column()
     yomigana: Mapped[str | None] = mapped_column()
@@ -24,14 +31,6 @@ class Author(Base):
         cascade="all, delete-orphan",
     )
 
-    @validates("name")
-    def validate_name(self, key, value):
-        return validate_non_empty_string(value, "著者名")
-
-    @validates("yomigana", "note")
-    def validate_nullable(self, key, value):
-        return normalize_value(value)
-
 class AuthorAlias(Base):
     __tablename__ = "author_alias"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -40,12 +39,7 @@ class AuthorAlias(Base):
 
     author: Mapped["Author"] = relationship(back_populates="aliases")
 
-
     __table_args__ = (
         UniqueConstraint("author_id", "alias", name="uq_author_alias"),
+        not_blank("alias", "author_alias"),
     )
-
-
-    @validates("alias")
-    def validate_alias(self, key, alias):
-        return validate_non_empty_string(alias, "エイリアス")
