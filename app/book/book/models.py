@@ -1,4 +1,4 @@
-from app.db import Base, normalize_value
+from app.db import Base, normalize_value, not_blank
 from typing import List
 from datetime import date
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
@@ -22,15 +22,17 @@ class Book(Base):
 
     work: Mapped["Work"] = relationship(back_populates="books")
 
-    readings: Mapped[List["BookReading"]] = relationship(
+    read_dates: Mapped[List["BookReading"]] = relationship(
         back_populates="book",
         cascade="all, delete-orphan",
     )
 
     @property
     def latest_read_date(self):
-        if not self.readings:
+        if not self.read_dates:
             return None
+        return max(reading.read_date for reading in self.read_dates)
+
     __table_args__ = (
         not_blank("title", "book", nullable=True),
         not_blank("volume", "book", nullable=True),
@@ -46,4 +48,4 @@ class BookReading(Base):
     book_id: Mapped[int] = mapped_column(ForeignKey("book.id"))
     read_date: Mapped[date] = mapped_column()
 
-    book: Mapped["Book"] = relationship(back_populates="readings")
+    book: Mapped["Book"] = relationship(back_populates="read_dates")
