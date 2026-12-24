@@ -12,13 +12,13 @@ export interface PublisherView {
     id: number
     name: string
     yomigana: string | null
-    alias_records: AliasRecord[]
-    label_records: LabelRecord[]
+    aliases: AliasRecord[]
+    labels: LabelRecord[]
 }
 
 export interface PublisherInput {
     name: string
     yomigana: string | null
-    alias_records: AliasRecord[]
-    label_records: LabelRecord[]
+    aliases: AliasRecord[]
+    labels: LabelRecord[]
 }

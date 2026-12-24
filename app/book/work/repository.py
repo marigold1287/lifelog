@@ -1,31 +1,78 @@
 
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, selectinload, joinedload
 from sqlalchemy import select
 from app.db import safe_commit, sync_records, NotFoundError
-from .schemas import AuthorSchema, InputSchema
+from .schemas import AuthorCreateSchema, CreateSchema, UpdateSchema
 from .models import Work, WorkAuthor
 from app.book.book.models import Book, BookReading
 from app.book.book.schemas import BookInputSchema
 from app.book.publisher.models import Label, Publisher
 from app.book.author.models import Author
+from app.commons import BaseRepository
+
+class WorkRepository(BaseRepository[Work, CreateSchema, UpdateSchema]):
+    model = Work
+
+    _base_query = select(Work).options(
+        selectinload(Work.work_authors)
+            .joinedload(WorkAuthor.author),
+        joinedload(Work.label)
+            .joinedload(Label.publisher)
+    )
+
+    def get_all_with_properties(self):
+        return self.session.execute(
+            self._base_query
+        ).scalars().all()
+
+    def get_all_with_books(self):
+        return self.session.execute(
+            self._base_query.options(selectinload(Work.books).selectinload(Book.read_dates))
+        ).scalars().all()
+
+    def get_with_books(self, key: int):
+        work = self.session.execute(
+            self._base_query
+            .options(selectinload(Work.books).selectinload(Book.read_dates))
+            .where(Work.id == key)
+        ).scalars().first()
+
+        if work is None:
+            self._raise_not_found_error()
+
+        return work
+
+    def get_author_works(self, author_id: int):
+        return self.session.execute(
+            self._base_query
+            .join(WorkAuthor, WorkAuthor.work_id == Work.id)
+            .where(WorkAuthor.author_id == author_id)
+        ).scalars().all()
+
+    def get_publisher_works(self, publisher_id: int):
+        return self.session.execute(
+            select(Work)
+            .join(Label, Work.label_id == Label.id)
+            .where(Label.publisher_id == publisher_id)
+        ).scalars().all()
 
 
 def get_all(session: Session) -> list[Work]:
     return session.execute(
         select(Work).options(
             selectinload(Work.work_authors)
-                .selectinload(WorkAuthor.author),
-            selectinload(Work.label)
-                .selectinload(Label.publisher)
+                .joinedload(WorkAuthor.author),
+            joinedload(Work.label)
+                .joinedload(Label.publisher)
         )
     ).scalars().all()
 
 def get(session: Session, key: int) -> Work:
     work = session.execute(
         select(Work)
-        .options(selectinload(Work.work_authors).selectinload(WorkAuthor.author))
-        .options(selectinload(Work.label).selectinload(Label.publisher))
-        .options(selectinload(Work.books).selectinload(Book.readings))
+        .options(selectinload(Work.work_authors).joinedload(WorkAuthor.author))
+        .options(joinedload(Work.label).joinedload(Label.publisher))
+        .options(selectinload(Work.books).selectinload(Book.read_dates))
         .where(Work.id == key)
     ).scalars().first()
 
@@ -34,7 +81,7 @@ def get(session: Session, key: int) -> Work:
 
     return work
 
-def create(session: Session, data: InputSchema) -> Work:
+def create(session: Session, data: CreateSchema) -> Work:
     label = get_or_create_publisher_and_label(
         session, 
         data.publisher, 
@@ -49,7 +96,7 @@ def create(session: Session, data: InputSchema) -> Work:
     )
     session.add(work)
 
-    for work_author in data.author_records:
+    for work_author in data.authors:
         author = get_or_create_author(session, work_author)
 
         record  = WorkAuthor(
@@ -59,7 +106,7 @@ def create(session: Session, data: InputSchema) -> Work:
         )
         session.add(record)
 
-    for record in data.book_records:
+    for record in data.books:
         new_book = Book(
             title=record.title,
             volume=record.volume,
@@ -70,7 +117,7 @@ def create(session: Session, data: InputSchema) -> Work:
         )
         work.books.append(new_book)
         for read_date in record.read_dates:
-            new_book.readings.append(
+            new_book.read_dates.append(
                 BookReading(read_date=read_date.read_date)
             )
 
@@ -79,7 +126,7 @@ def create(session: Session, data: InputSchema) -> Work:
 
     return work
 
-def get_or_create_author(session: Session, record: AuthorSchema):
+def get_or_create_author(session: Session, record: AuthorCreateSchema):
     if record.id is None:
         return Author(
             name=record.name,
@@ -114,7 +161,7 @@ def get_or_create_publisher_and_label(
             label = session.get(Label, label_id)
     return label
 
-def update(session: Session, key: int, data: InputSchema):
+def update(session: Session, key: int, data: UpdateSchema):
     work = session.get(Work, key)
 
     # タイトル
@@ -125,7 +172,7 @@ def update(session: Session, key: int, data: InputSchema):
     for work_author in work.work_authors:
         session.delete(work_author)
 
-    for work_author in data.author_records:
+    for work_author in data.authors:
         author = get_or_create_author(session, work_author)
 
         record  = WorkAuthor(
@@ -150,10 +197,10 @@ def update(session: Session, key: int, data: InputSchema):
         
         sync_records(
             session,
-            current.readings,
+            current.read_dates,
             update.read_dates,
             update=lambda read_date, record: setattr(read_date, "read_date", record.read_date),
-            create=lambda record: current.readings.append(
+            create=lambda record: current.read_dates.append(
                 BookReading(read_date=record.read_date)
             ),
         )
@@ -168,14 +215,14 @@ def update(session: Session, key: int, data: InputSchema):
         )
         work.books.append(new_book)
         for read_date in record.read_dates:
-            new_book.readings.append(
+            new_book.read_dates.append(
                 BookReading(read_date=read_date.read_date)
             )
 
     sync_records(
         session,
         work.books,
-        data.book_records,
+        data.books,
         update=update_book,
         create=create_book,
     )

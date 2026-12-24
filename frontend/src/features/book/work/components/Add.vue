@@ -16,8 +16,8 @@
         label_id: null,
         publisher: "",
         publisher_id: null,
-        author_records: [],
-        book_records: [],
+        authors: [],
+        books: [],
     })
 
     async function onsubmit() {

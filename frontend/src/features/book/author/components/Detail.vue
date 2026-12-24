@@ -2,9 +2,10 @@
     import { ref, watch } from "vue"
     import type { AuthorInput } from "@/features/book/author/types"
     import { useRoute, useRouter } from "vue-router"
-    import { update, remove, get, getWorks } from "../api"
+    import { update, remove, get } from "../api"
     import { CustomApiError, getErrorMessage } from "@/api"
     import type { WorkView } from "@/features/book/work/types"
+    import { getAuthorWorks } from "@/features/book/work/api"
     import AuthorForm from "@/features/book/author/components/Form.vue"
     import BookWorkList from "@/features/book/components/BookWorkList.vue"
 
@@ -45,7 +46,7 @@
         async () => {
             try {
                 author.value = await get(`${route.params.id}`);
-                works.value = await getWorks(`${route.params.id}`);
+                works.value = await getAuthorWorks(`${route.params.id}`);
             } catch (error) {
                 if (error instanceof CustomApiError) {
                     alert(error.message);

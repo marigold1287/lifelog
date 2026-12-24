@@ -48,7 +48,7 @@
 
         <h2>著者</h2>
         <AuthorEditor
-            v-model="work.author_records"
+            v-model="work.authors"
         />
 
         <h2>出版社/レーベル</h2>
@@ -61,7 +61,7 @@
 
         <h2>書籍リスト</h2>
         <BookEditor
-            v-model="work.book_records"
+            v-model="work.books"
         />
 
         <div >

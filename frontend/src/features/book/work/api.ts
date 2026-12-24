@@ -6,7 +6,7 @@ const BASE_URL = "/api/work"
 function toWorkInput(work: WorkResponse): WorkInput {
     return {
         ...work,
-        book_records: work.book_records.map(book => ({
+        books: work.books.map(book => ({
             ...book,
             registration_date: parseDate(book.registration_date),
             read_dates: book.read_dates.map(readDate => ({
@@ -20,7 +20,7 @@ function toWorkInput(work: WorkResponse): WorkInput {
 function toWorkResponse(work: WorkInput): WorkResponse {
     return {
         ...work,
-        book_records: work.book_records.map(book => ({
+        books: work.books.map(book => ({
             ...book,
             registration_date: formatDate(book.registration_date),
             read_dates: book.read_dates.map(readDate => ({
@@ -34,6 +34,14 @@ function toWorkResponse(work: WorkInput): WorkResponse {
 
 export async function getList(): Promise<WorkView[]> {
     return await knockApi<WorkView[]>(BASE_URL) ?? []
+}
+
+export async function getAuthorWorks(authorId: number | string): Promise<WorkView[]> {
+    return await knockApi<WorkView[]>(`${BASE_URL}/author/${authorId}`) ?? []
+}
+
+export async function getPublisherWorks(publisherId: number | string): Promise<WorkView[]> {
+    return await knockApi<WorkView[]>(`${BASE_URL}/publisher/${publisherId}`) ?? []
 }
 
 export function create(work: WorkInput) {

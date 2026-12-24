@@ -3,8 +3,9 @@
     import { useRoute, useRouter } from "vue-router"
     import type { PublisherInput } from "../types"
     import { getErrorMessage } from "@/api"
-    import { get, getWorks, update, remove } from "../api"
+    import { get, update, remove } from "../api"
     import type { WorkView } from "@/features/book/work/types"
+    import { getPublisherWorks } from "@/features/book/work/api"
     import BookWorkList from "@/features/book/components/BookWorkList.vue"
     import PublisherForm from "./Form.vue"
 
@@ -44,7 +45,7 @@
         async (id) => {
             try {
                 publisher.value = await get(`${id}`)
-                works.value = await getWorks(`${id}`);
+                works.value = await getPublisherWorks(`${id}`);
             } catch (error) {
                 alert(getErrorMessage(error))
             }

@@ -4,7 +4,7 @@ export function generateSearchText(publisher: PublisherView) {
     return [
         publisher.name,
         publisher.yomigana,
-        ...publisher.alias_records.map(record => record.alias),
+        ...publisher.aliases.map(record => record.alias),
     ]
     .filter(value => value != null)
     .join(" ")

@@ -1,10 +1,16 @@
+export interface Ref {
+    id: number
+    name: string
+    aliases: string[]
+}
+
 export interface BookView {
   work_id: number
-  author_ids: number[]
-  publisher_id: number
-  label_id: number
   title: string
   yomigana: string | null
+  publisher: Ref
+  label: string
+  authors: Ref[]
   subtitle: string | null
   volume: string | null
   registration_date: string

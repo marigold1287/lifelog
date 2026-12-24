@@ -50,7 +50,7 @@
 
         <RecordListEditor
             item-key="alias"
-            v-model="publisher.alias_records"
+            v-model="publisher.aliases"
         />
 
 
@@ -58,7 +58,7 @@
 
         <RecordListEditor
             item-key="name"
-            v-model="publisher.label_records"
+            v-model="publisher.labels"
         />
 
 
