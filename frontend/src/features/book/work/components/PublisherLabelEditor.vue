@@ -18,7 +18,7 @@
             p => p.id === publisherId.value
         )
 
-        return publisher?.label_records ?? [{id: null, name: "レーベルなし"}]
+        return publisher?.labels ?? [{id: null, name: "レーベルなし"}]
     })
 
     function onPublisherChanged(value: PublisherView | string | null) {
