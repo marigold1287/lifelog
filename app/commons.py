@@ -96,7 +96,7 @@ class BaseService[ModelType, CreateSchemaType, UpdateSchemaType]:
         return self.repo.get_all()
 
     def create(self, data: CreateSchemaType, exclude: IncEx | None=None, **extra: Any) -> ModelType:
-        return self.repo.create(data, exclude, extra)
+        return self.repo.create(data, exclude, **extra)
 
     def update(self, key: int, data: UpdateSchemaType) -> ModelType:
         return self.repo.update(key, data)
