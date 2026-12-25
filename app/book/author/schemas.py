@@ -22,8 +22,8 @@ class ValidatorMixin:
 
 class BaseSchema(BaseModel):
     name: str
-    yomigana: str | None
-    note: str | None
+    yomigana: str | None = None
+    note: str | None = None
 
 class ResponseSchema(BaseSchema):
     id: int

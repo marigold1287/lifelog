@@ -1,7 +1,5 @@
 
 from sqlalchemy.orm import selectinload
-from sqlalchemy import select
-from app.db import NotFoundError
 from app.book.schemas import AliasCreate, AliasUpdate
 from .schemas import UpdateSchema, CreateSchema, LabelCreate, LabelUpdate
 from .models import Publisher, PublisherAlias, Label

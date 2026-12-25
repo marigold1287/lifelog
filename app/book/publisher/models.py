@@ -2,9 +2,8 @@ from app.db import Base, not_blank
 from typing import List, TYPE_CHECKING
 from sqlalchemy import ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-
 if TYPE_CHECKING:
-    from app.book.work import Work
+    from app.book.work.models import Work
 
 class Publisher(Base):
     __tablename__ = "publisher"
@@ -37,7 +36,7 @@ class Label(Base):
     publisher_id: Mapped[int] = mapped_column(ForeignKey("publisher.id"))
     name: Mapped[str] = mapped_column()
 
-    publisher: Mapped["Publisher"] = relationship(back_populates="labels")
+    publisher: Mapped[Publisher] = relationship(back_populates="labels")
     works: Mapped[List["Work"]] = relationship(back_populates="label")
 
     __table_args__ = (
@@ -51,7 +50,7 @@ class PublisherAlias(Base):
     publisher_id: Mapped[int] = mapped_column(ForeignKey("publisher.id"))
     alias: Mapped[str] = mapped_column()
 
-    publisher: Mapped["Publisher"] = relationship(back_populates="aliases")
+    publisher: Mapped[Publisher] = relationship(back_populates="aliases")
 
     __table_args__ = (
         UniqueConstraint("publisher_id", "alias", name="uq_publisher_alias_publisher_alias"),
