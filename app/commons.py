@@ -95,8 +95,8 @@ class BaseService[ModelType, CreateSchemaType, UpdateSchemaType]:
     def get_all(self) -> list[ModelType]:
         return self.repo.get_all()
 
-    def create(self, data: CreateSchemaType) -> ModelType:
-        return self.repo.create(data)
+    def create(self, data: CreateSchemaType, exclude: IncEx | None=None, **extra: Any) -> ModelType:
+        return self.repo.create(data, exclude, extra)
 
     def update(self, key: int, data: UpdateSchemaType) -> ModelType:
         return self.repo.update(key, data)
@@ -155,7 +155,7 @@ class BaseRouter[
 
 
 def sync_data_and_records[D: HasOptionalId](
-    repo: BaseService[Any, D, D],
+    repo: BaseService[Any, D, D] | BaseRepository[Any, D, D],
     parent_keys: Mapping[str, int],
     incoming: Iterable[D],
     existing: Iterable[HasId],
@@ -178,6 +178,6 @@ def sync_data_and_records[D: HasOptionalId](
     for id_ in existing_ids - to_update.keys():
         repo.delete(id_)
     for id_, data in to_update.items():
-        repo.update(id_, data, exclude={"id"})
+        repo.update(id_, data)
     for data in to_create:
-        repo.create(data, exclude={"id"}, **parent_keys)
+        repo.create(data, **parent_keys)
