@@ -19,7 +19,6 @@ from app.asset.account.repository import get_account_repository
 from app.asset.holding.repository import get_holding_repository
 from app.payslip.models import Payslip
 from app.payslip.repository import get_repository as get_payslip_repository
-from app.asset.holding.repository import get_holding_repository
 
 load_dotenv()
 
@@ -70,8 +69,6 @@ def account_repo(session):
 @pytest.fixture
 def holding_repo(session):
     return get_holding_repository(session)
-
-
 
 @pytest.fixture
 def create_tax_accounts(session):
