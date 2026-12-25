@@ -30,7 +30,7 @@ class ItemSchema(BaseModel):
     ndlbib: str | None
     amazon_asin: str | None
     registration_date: date
-    read_dates: list["ReadDateSchema"]
+    read_dates: list["ReadDateSchema"] = Field(default_factory=list)
 
     model_config = ConfigDict(
         from_attributes=True
@@ -39,6 +39,10 @@ class ItemSchema(BaseModel):
 class ReadDateSchema(BaseModel):
     id: int
     read_date: date
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )
 
 class ReadDateCreateSchema(BaseModel):
     id: None
@@ -102,27 +106,6 @@ class BookInputSchema(BaseModel):
     @classmethod
     def validate_amazon_asin(cls, value: str | None) -> str | None:
         return normalize_value(value)
-
-
-def to_input_schema(book: Book) -> BookInputSchema:
-    read_dates = [
-        ReadDateSchema(
-            id=reading.id,
-            read_date=reading.read_date,
-        )
-        for reading in book.read_dates
-    ]
-
-    return BookInputSchema(
-        id=book.id,
-        title=book.title,
-        volume=book.volume,
-        isbn=book.isbn,
-        ndlbib=book.ndlbib,
-        amazon_asin=book.amazon_asin,
-        registration_date=book.registration_date,
-        read_dates=read_dates
-    )
 
 
 
