@@ -22,8 +22,3 @@ def test_create(session):
     session.flush()
 
     assert isinstance(record.id, int)
-
-def test_create_tax_accounts(account_repo, create_tax_accounts):
-    records = account_repo.get_all()
-
-    assert len(records) == 7

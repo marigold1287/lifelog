@@ -1,22 +1,27 @@
 import pytest
 from pydantic import ValidationError
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
-from app.book.publisher import Publisher, PublisherAlias
-from app.book.publisher import repository, schemas
-from app.db import DomainValidationError
-
+from app.book.schemas import AliasUpdate
+from app.book.publisher.models import Publisher, PublisherAlias
+from app.book.publisher import schemas
+from app.book.publisher.services import get_publisher_service
 
 # =========================
 # Schema
 # =========================
+
+@pytest.fixture()
+def service(session):
+    return get_publisher_service(session)
 
 @pytest.fixture
 def publisher_create():
     return schemas.CreateSchema(
         name="講談社",
         yomigana="こうだんしゃ",
-        alias_records=[
+        aliases=[
             {"id": None, "alias": "Kodansha"},
         ],
     )
@@ -26,15 +31,15 @@ def test_create_schema_success():
     schema = schemas.CreateSchema(
         name="講談社",
         yomigana="こうだんしゃ",
-        alias_records=[
+        aliases=[
             {"id": None, "alias": "Kodansha"},
         ],
     )
 
     assert schema.name == "講談社"
     assert schema.yomigana == "こうだんしゃ"
-    assert len(schema.alias_records) == 1
-    assert schema.alias_records[0].alias == "Kodansha"
+    assert len(schema.aliases) == 1
+    assert schema.aliases[0].alias == "Kodansha"
 
 
 def test_create_schema_empty_name_fails():
@@ -42,7 +47,7 @@ def test_create_schema_empty_name_fails():
         schemas.CreateSchema(
             name="",
             yomigana="こうだんしゃ",
-            alias_records=[
+            aliases=[
                 {"id": None, "alias": "Kodansha"},
             ],
         )
@@ -53,7 +58,7 @@ def test_create_schema_space_only_name_fails():
         schemas.CreateSchema(
             name="    ",
             yomigana="こうだんしゃ",
-            alias_records=[
+            aliases=[
                 {"id": None, "alias": "Kodansha"},
             ],
         )
@@ -63,7 +68,7 @@ def test_create_schema_normalizes_yomigana():
     schema = schemas.CreateSchema(
         name="講談社",
         yomigana="  こうだんしゃ  ",
-        alias_records=[],
+        aliases=[],
     )
 
     assert schema.yomigana == "こうだんしゃ"
@@ -73,7 +78,7 @@ def test_create_schema_empty_yomigana_becomes_none():
     schema = schemas.CreateSchema(
         name="講談社",
         yomigana="    ",
-        alias_records=[],
+        aliases=[],
     )
 
     assert schema.yomigana is None
@@ -87,43 +92,43 @@ def test_create_schema_removes_empty_alias_record(alias):
     schema = schemas.CreateSchema(
         name="講談社",
         yomigana="こうだんしゃ",
-        alias_records=[
+        aliases=[
             {"id": None, "alias": alias},
         ],
     )
 
-    assert schema.alias_records == []
+    assert schema.aliases == []
 
 
 def test_create_schema_strips_alias():
     schema = schemas.CreateSchema(
         name="講談社",
         yomigana="こうだんしゃ",
-        alias_records=[
+        aliases=[
             {"id": None, "alias": "  Kodansha  "},
         ],
     )
 
-    assert schema.alias_records[0].alias == "Kodansha"
+    assert schema.aliases[0].alias == "Kodansha"
 
 
 def test_create_schema_converts_alias_to_string():
     schema = schemas.CreateSchema(
         name="講談社",
         yomigana="こうだんしゃ",
-        alias_records=[
+        aliases=[
             {"id": None, "alias": 123},
         ],
     )
 
-    assert schema.alias_records[0].alias == "123"
+    assert schema.aliases[0].alias == "123"
 
 
-def test_create_schema_removes_empty_alias_records_and_keeps_valid_records():
+def test_create_schema_removes_empty_aliases_and_keeps_valid_records():
     schema = schemas.CreateSchema(
         name="講談社",
         yomigana="こうだんしゃ",
-        alias_records=[
+        aliases=[
             {"id": None, "alias": "Kodansha"},
             {"id": None, "alias": ""},
             {"id": None, "alias": "  "},
@@ -131,7 +136,7 @@ def test_create_schema_removes_empty_alias_records_and_keeps_valid_records():
         ],
     )
 
-    assert [record.alias for record in schema.alias_records] == [
+    assert [record.alias for record in schema.aliases] == [
         "Kodansha",
         "Kodansha-Kai",
     ]
@@ -170,43 +175,39 @@ def test_publisher_insert_success(session):
 
 
 def test_publisher_insert_empty_name_fails(session):
-    with pytest.raises(DomainValidationError):
-        Publisher(name="")
+    with pytest.raises(IntegrityError):
+        session.add(Publisher(name=""))
+
+        session.commit()
 
 
 def test_publisher_insert_space_only_name_fails(session):
-    with pytest.raises(DomainValidationError):
-        Publisher(name="    ")
+    with pytest.raises(IntegrityError):
+        session.add(Publisher(name="    "))
+        session.commit()
 
 
 @pytest.mark.parametrize(
     "yomigana",
-    ["", "   ", None],
+    ["", "   "],
 )
-def test_publisher_normalizes_empty_yomigana(session, yomigana):
-    publisher = Publisher(
-        name="ほげ",
-        yomigana=yomigana,
-    )
-
-    assert publisher.yomigana is None
-
-
-def test_publisher_normalizes_yomigana(session):
-    publisher = Publisher(
-        name="ほげ",
-        yomigana="  ほげ  ",
-    )
-
-    assert publisher.yomigana == "ほげ"
+def test_publisher_empty_string_yomigana_raise_error(session, yomigana):
+    with pytest.raises(IntegrityError):
+        session.add(
+            Publisher(
+                name="ほげ",
+                yomigana=yomigana,
+            )
+        )
+        session.commit()
 
 
 # =========================
 # Repository
 # =========================
 
-def test_create_repository(publisher_create, session):
-    publisher = repository.create(session, publisher_create)
+def test_create_repository(publisher_create, service):
+    publisher = service.create(publisher_create)
 
     assert publisher.id is not None
     assert publisher.name == "講談社"
@@ -215,14 +216,23 @@ def test_create_repository(publisher_create, session):
     assert publisher.aliases[0].alias == "Kodansha"
 
 
-def test_update_repository(publisher, session):
-    current = schemas.to_publisher_response_schema(publisher)
+def test_update_repository(publisher, service):
+    current = schemas.UpdateSchema(
+        name=publisher.name,
+        yomigana=publisher.yomigana,
+        aliases=[
+            AliasUpdate(
+                alias=alias.alias,
+                id=alias.id
+            )
+            for alias in publisher.aliases
+        ]
+    )
 
     current.yomigana = "こうだんしゃかい"
-    current.alias_records[0].alias = "Kodansha-Kai"
+    current.aliases[0].alias = "Kodansha-Kai"
 
-    updated = repository.update(
-        session,
+    updated = service.update(
         publisher.id,
         current,
     )
