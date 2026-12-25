@@ -29,7 +29,7 @@ class BookService(BaseService[Book, BookCreateSchema, BookUpdateSchema]):
 
         sync_data_and_records(
             self.reading_repo,
-            {"book_id", key},
+            {"book_id": key},
             data.read_dates,
             book.read_dates
         )

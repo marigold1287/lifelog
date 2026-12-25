@@ -121,6 +121,13 @@ class BaseRouter[
     def _register_extra_routes(self, dep) -> None:
         pass  # サブクラスで上書き
 
+    def to_response_schema(self, obj: Any) -> Any:
+        return obj
+
+    def to_detail_schema(self, obj: Any) -> Any:
+        return obj
+
+
     def __init__(self, get_service: Callable[..., AnyService]):
         self.router = APIRouter(prefix=self.prefix)
         response = self.response_schema
@@ -134,19 +141,19 @@ class BaseRouter[
 
         @self.router.get("", response_model=list[response])
         def get_all(service: Annotated[AnyService, dep]):
-            return service.get_all()
+            return [self.to_response_schema(obj) for obj in service.get_all()]
 
         @self.router.get("/{key}", response_model=response_detail)
         def get(key: int, service: Annotated[AnyService, dep]):
-            return service.get(key)
+            return self.to_detail_schema(service.get(key))
 
         @self.router.post("", response_model=response_detail, status_code=201)
         def create(data: create_schema, service: Annotated[AnyService, dep]):  # pyright: ignore[reportInvalidTypeForm]
-            return service.create(data)
+            return self.to_detail_schema(service.create(data))
 
         @self.router.put("/{key}", response_model=response_detail)
         def update(key: int, data: update_schema, service: Annotated[AnyService, dep]): # pyright: ignore[reportInvalidTypeForm]
-            return service.update(key, data)
+            return self.to_detail_schema(service.update(key, data))
 
         @self.router.delete("/{key}", status_code=204)
         def delete(key: int, service: Annotated[AnyService, dep]):

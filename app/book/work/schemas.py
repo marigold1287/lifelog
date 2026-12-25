@@ -1,17 +1,27 @@
-from pydantic import BaseModel, ConfigDict,  field_validator, Field
+from pydantic import BaseModel, ConfigDict, Field
 from app.validators import NonEmptyStr
-from app.db import validate_non_empty_string, DomainValidationError, normalize_value
 from .models import Work
 from app.book.book.schemas import (
     BookCreateSchema, BookUpdateSchema, ItemSchema as BookItemSchema
 )
 
+class WorkAuthorCreateSchema(BaseModel):
+    work_id: int
+    author_id: int
+    role: str | None = None
+
+    model_config = ConfigDict(
+        coerce_numbers_to_str=True,
+        str_strip_whitespace=True
+    )
+
+class WorkAuthorUpdateSchema(WorkAuthorCreateSchema):
+    pass
+
 class AuthorSchema(BaseModel):
     id: int
     name: str
     role: str | None
-
-
 
 class AuthorCreateSchema(BaseModel):
     id: int | None
@@ -55,25 +65,14 @@ class UpdateSchema(CreateSchema):
     authors: list[AuthorUpdateSchema]
     books: list[BookUpdateSchema]
 
-# class InputSchema(BaseModel):
-#     title: str = Field(min_length=1)
-#     yomigana: NonEmptyStr
-#     publisher: str
-#     publisher_id: int | None
-#     label: str
-#     label_id: int | None
-#     authors: list[AuthorCreateSchema]
-#     books: list[BookInputSchema]
-
-#     model_config = ConfigDict(
-#         coerce_numbers_to_str=True,
-#         str_strip_whitespace=True
-#     )
-
 class Ref(BaseModel):
     id: int
     name: str
     aliases: list[str] = Field(default_factory=list)
+
+    model_config = ConfigDict(
+        from_attributes=True,
+    )
 
 class ResponseSchema(BaseModel):
     id: int
@@ -113,7 +112,7 @@ def to_input_schema(work: Work) -> ItemSchema:
     return ItemSchema(
         title=work.title,
         yomigana=work.yomigana,
-        publisher=work.publisher.name,
+        publisher=work.label.publisher.name,
         publisher_id=work.label.publisher_id,
         label=work.label.name,
         label_id=work.label_id,

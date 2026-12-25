@@ -26,7 +26,11 @@ class Work(Base):
 
     @property
     def publisher(self):
-        return self.label.publisher
+        return {
+            "id": self.label.publisher.id,
+            "name": self.label.publisher.name,
+        }
+
 
     @property
     def authors(self):
