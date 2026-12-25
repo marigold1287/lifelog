@@ -3,9 +3,6 @@ from app.book.schemas import  AliasCreate, AliasResponse, AliasUpdate
 from app.validators import deduplicate_records, NonEmptyStr
 
 class ValidatorMixin:
-    name: str = Field(min_length=1)
-    yomigana: NonEmptyStr = None
-
     model_config = ConfigDict(
         str_strip_whitespace=True,
         coerce_numbers_to_str=True,
@@ -29,6 +26,8 @@ class ResponseSchema(BaseSchema):
     labels: list["LabelResponse"] = Field(default_factory=list)
 
 class _SchemaBase[AliasT: BaseModel, LabelT: BaseModel](ValidatorMixin, BaseSchema):
+    name: str = Field(min_length=1)
+    yomigana: NonEmptyStr = None
     aliases: list[OnErrorOmit[AliasT]] = Field(default_factory=list)
     labels: list[OnErrorOmit[LabelT]] = Field(default_factory=list)
 

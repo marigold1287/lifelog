@@ -16,15 +16,15 @@ class BookService(BaseService[Book, BookCreateSchema, BookUpdateSchema]):
     def get_all(self):
         return self.repo.get_all_with_properties()
 
-    def create(self, data):
-        new_book = self.repo.create(data, {"read_dates"})
+    def create(self, data: BookCreateSchema, work_id: int):
+        new_book = self.repo.create(data, {"read_dates"}, work_id=work_id)
 
         for reading in data.read_dates:
             self.reading_repo.create(reading, book_id=new_book.id)
 
         return new_book
 
-    def update(self, key, data):
+    def update(self, key, data: BookUpdateSchema):
         book = self.repo.update(key, data, {"read_dates"})
 
         sync_data_and_records(

@@ -1,6 +1,5 @@
-from typing import Annotated
 from .schemas import CreateSchema, ResponseSchema, UpdateSchema
-from .services import get_publisher_service, PublisherRepository
+from .services import get_publisher_service
 from app.commons import BaseRouter
 
 class PublisherRouter(BaseRouter[ResponseSchema, ResponseSchema, CreateSchema, UpdateSchema]):
